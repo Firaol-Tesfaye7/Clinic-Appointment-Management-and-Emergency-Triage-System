@@ -1,0 +1,154 @@
+@model IList<ClinicAppointmentSystem.ViewModels.Appointments.AppointmentListItemViewModel>
+@using ClinicAppointmentSystem.Models
+@using ClinicAppointmentSystem.ViewModels.Appointments
+@{
+    ViewData["Title"] = "Appointment Requests";
+
+    // Helper: badge class for payment status
+    string PayBadge(AppointmentPaymentStatus? s) => s switch
+    {
+        AppointmentPaymentStatus.Paid               => "bg-success",
+        AppointmentPaymentStatus.DepositPaid        => "bg-info text-dark",
+        AppointmentPaymentStatus.PendingVerification => "bg-primary",
+        AppointmentPaymentStatus.Rejected           => "bg-danger",
+        AppointmentPaymentStatus.PartiallyPaid      => "bg-warning text-dark",
+        _                                           => "bg-warning text-dark"
+    };
+
+    string PayLabel(AppointmentPaymentStatus? s) => s switch
+    {
+        AppointmentPaymentStatus.Paid                => "Fully Paid",
+        AppointmentPaymentStatus.DepositPaid         => "Deposit Paid",
+        AppointmentPaymentStatus.PendingVerification => "Evidence Submitted — Awaiting Verification",
+        AppointmentPaymentStatus.Rejected            => "Payment Rejected",
+        AppointmentPaymentStatus.PartiallyPaid       => "Partially Paid",
+        _                                            => "Awaiting Payment"
+    };
+
+    // Action label tells receptionist exactly what to do next
+    string ActionLabel(AppointmentListItemViewModel a)
+    {
+        if (a.PaymentMethod == AppointmentPaymentMethod.Online)
+        {
+            return a.PaymentStatus == AppointmentPaymentStatus.PendingVerification
+                ? "Verify Payment"
+                : a.PaymentStatus == AppointmentPaymentStatus.Paid
+                    ? "Approve"
+                    : "Awaiting Patient";
+        }
+        // Cash
+        return a.PaymentStatus == AppointmentPaymentStatus.Paid
+            ? "Approve"
+            : a.PaymentStatus == AppointmentPaymentStatus.DepositPaid
+                ? "Record Balance"
+                : a.PaymentStatus == AppointmentPaymentStatus.PendingVerification
+                    ? "Verify Deposit"
+                    : "Awaiting Payment";
+    }
+
+    string ActionBtnClass(AppointmentListItemViewModel a)
+    {
+        var lbl = ActionLabel(a);
+        return lbl == "Awaiting Patient" ? "btn-outline-secondary disabled" :
+               lbl == "Approve" ? "btn-success" :
+               lbl.StartsWith("Verify") ? "btn-primary" :
+               "btn-info text-white";
+    }
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+    <h4 class="fw-bold mb-0">
+        <i class="bi bi-hourglass-split me-2 text-warning"></i>Appointment Requests
+    </h4>
+    <span class="badge bg-warning text-dark fs-6">@Model.Count pending</span>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-success">
+        <i class="bi bi-check-circle me-1"></i>No appointment requests pending. All caught up!
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Patient</th>
+                        <th>Doctor</th>
+                        <th>Date &amp; Time</th>
+                        <th>Payment Method</th>
+                        <th>Payment Status</th>
+                        <th>Ref #</th>
+                        <th>Requested</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.OrderBy(x =>
+                        // Sort: evidence submitted first (needs verify), then awaiting
+                        x.PaymentStatus == AppointmentPaymentStatus.PendingVerification ? 0 :
+                        x.PaymentStatus == AppointmentPaymentStatus.Paid ? 1 :
+                        x.PaymentStatus == AppointmentPaymentStatus.DepositPaid ? 2 : 3))
+                    {
+                        <tr>
+                            <td>
+                                <strong>@a.PatientName</strong>
+                                <div class="text-muted small">@a.AppointmentNumber</div>
+                            </td>
+                            <td class="small">@a.DoctorName</td>
+                            <td class="small">
+                                @a.DateFormatted<br />
+                                <span class="text-muted">@a.TimeFormatted</span>
+                            </td>
+                            <td class="small">
+                                @if (a.PaymentMethod == AppointmentPaymentMethod.Online)
+                                {
+                                    <span class="badge bg-info text-dark">
+                                        <i class="bi bi-bank me-1"></i>Online
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">
+                                        <i class="bi bi-cash me-1"></i>Cash
+                                    </span>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge @PayBadge(a.PaymentStatus) small">
+                                    @PayLabel(a.PaymentStatus)
+                                </span>
+                            </td>
+                            <td class="small font-monospace">
+                                @if (!string.IsNullOrEmpty(a.TransactionReference))
+                                {
+                                    <span title="@a.TransactionReference">
+                                        @(a.TransactionReference!.Length > 12
+                                            ? a.TransactionReference[..12] + "…"
+                                            : a.TransactionReference)
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                            </td>
+                            <td class="small text-muted">
+                                @a.CreatedAt.ToLocalTime().ToString("dd MMM HH:mm")
+                            </td>
+                            <td>
+                                <a asp-action="ReviewAppointment" asp-route-id="@a.Id"
+                                   class="btn btn-sm @ActionBtnClass(a)">
+                                    <i class="bi bi-eye me-1"></i>@ActionLabel(a)
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

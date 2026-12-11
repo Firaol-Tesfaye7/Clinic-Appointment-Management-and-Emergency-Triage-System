@@ -1,0 +1,131 @@
+@using ClinicAppointmentSystem.Models
+@model IList<ClinicAppointmentSystem.ViewModels.Appointments.EarlyReleaseListItemViewModel>
+@{
+    ViewData["Title"] = "Early Slot Releases";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+    <div>
+        <h4 class="fw-bold mb-0"><i class="bi bi-box-arrow-up-right me-2 text-info"></i>Early Slot Releases</h4>
+        <p class="text-muted small mb-0">
+            Doctors who finish (or check patients in) before the scheduled end time request the
+            unused portion back. A doctor's request alone never frees time — approve to make the
+            remaining minutes bookable, or reject to keep the original reservation.
+        </p>
+    </div>
+    <a asp-action="Index" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-arrow-left me-1"></i>Dashboard
+    </a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Appointment</th>
+                    <th>Patient</th>
+                    <th>Doctor</th>
+                    <th>Service</th>
+                    <th>Original Time</th>
+                    <th>Remaining</th>
+                    <th>Appt Status</th>
+                    <th>Requested By</th>
+                    <th>Request Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @if (!Model.Any())
+            {
+                <tr><td colspan="10" class="text-center text-muted py-4">No early-release requests.</td></tr>
+            }
+            @foreach (var r in Model)
+            {
+                <tr>
+                    <td class="font-monospace small">@r.AppointmentNumber</td>
+                    <td class="small">@r.PatientName</td>
+                    <td class="small">@r.DoctorName</td>
+                    <td class="small">@r.ServiceName</td>
+                    <td class="small">
+                        @r.ScheduleDate.ToString("dd MMM") @r.OriginalTimeFormatted
+                    </td>
+                    <td>
+                        <span class="badge bg-info text-dark">@r.RemainingMinutes min</span>
+                        <div class="small text-muted">@r.ReleaseWindowFormatted</div>
+                    </td>
+                    <td><span class="badge bg-light text-dark border">@r.AppointmentStatus</span></td>
+                    <td class="small">
+                        @r.RequestedByName
+                        <div class="text-muted" style="font-size:.75em">@r.RequestedAt.ToLocalTime().ToString("dd MMM HH:mm")</div>
+                    </td>
+                    <td>
+                        <span class="badge @r.StatusBadgeClass">@r.Status</span>
+                        @if (r.Status != ClinicAppointmentSystem.Models.EarlyReleaseStatus.Pending)
+                        {
+                            <div class="small text-muted">
+                                @(r.ReviewedByName) — @r.ReviewedAt?.ToLocalTime().ToString("dd MMM HH:mm")
+                            </div>
+                            @if (!string.IsNullOrEmpty(r.RejectionReason))
+                            {
+                                <div class="small text-danger" style="font-size:.75em">@r.RejectionReason</div>
+                            }
+                        }
+                    </td>
+                    <td class="text-end">
+                        @if (r.Status == ClinicAppointmentSystem.Models.EarlyReleaseStatus.Pending)
+                        {
+                            <form asp-action="ApproveEarlyRelease" method="post" class="d-inline">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@r.Id" />
+                                <button type="submit" class="btn btn-success btn-sm"
+                                        onclick="return confirm('Approve releasing @r.RemainingMinutes minutes for @r.AppointmentNumber? The unused portion becomes bookable.')">
+                                    <i class="bi bi-check-lg me-1"></i>Approve
+                                </button>
+                            </form>
+                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                    data-bs-toggle="modal" data-bs-target="#rejectModal-@r.Id">
+                                <i class="bi bi-x-lg me-1"></i>Reject
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@foreach (var r in Model.Where(x => x.Status == ClinicAppointmentSystem.Models.EarlyReleaseStatus.Pending))
+{
+    <div class="modal fade" id="rejectModal-@r.Id" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header border-0">
+                    <h5 class="modal-title">
+                        <i class="bi bi-exclamation-triangle text-warning me-2"></i>Reject Release
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form asp-action="RejectEarlyRelease" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@r.Id" />
+                    <div class="modal-body">
+                        <p>Reject the release of <strong>@r.RemainingMinutes minutes</strong> for
+                           <strong>@r.AppointmentNumber</strong> (@r.PatientName, @r.DoctorName)? The original
+                           appointment time will stay reserved and the time will not be bookable.</p>
+                        <div class="mb-3">
+                            <label class="form-label fw-semibold">Reason <span class="text-danger">*</span></label>
+                            <textarea class="form-control" name="reason" rows="2" required
+                                      placeholder="e.g. Doctor may still need the time for notes"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep Pending</button>
+                        <button type="submit" class="btn btn-danger">Reject Release</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}

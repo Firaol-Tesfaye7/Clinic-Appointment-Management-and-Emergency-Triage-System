@@ -1,0 +1,52 @@
+@model ClinicAppointmentSystem.ViewModels.Admin.CreateStaffViewModel
+@{
+    ViewData["Title"] = "Add Staff Account";
+    var departments = (IEnumerable<ClinicAppointmentSystem.Models.Department>)(ViewBag.Departments ?? new List<ClinicAppointmentSystem.Models.Department>());
+}
+<div class="row justify-content-center mt-3">
+  <div class="col-lg-7">
+    <div class="card shadow-sm border-0">
+      <div class="card-header bg-primary text-white py-3"><h5 class="mb-0"><i class="bi bi-person-plus me-2"></i>Add Staff Account</h5></div>
+      <div class="card-body p-4">
+        <p class="text-muted small">The new user receives an e-mail link to choose their own password. You never see or set it. Doctors are added from the <a asp-action="Doctors">Doctors</a> page.</p>
+        <form asp-action="CreateStaff" method="post">
+          @Html.AntiForgeryToken()
+          <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+          <div class="row g-3">
+            <div class="col-md-6"><label asp-for="FirstName" class="form-label"></label><input asp-for="FirstName" class="form-control" /><span asp-validation-for="FirstName" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="MiddleName" class="form-label"></label><input asp-for="MiddleName" class="form-control" /><span asp-validation-for="MiddleName" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="LastName" class="form-label"></label><input asp-for="LastName" class="form-control" /><span asp-validation-for="LastName" class="text-danger small"></span></div>
+            <div class="col-md-6"><label asp-for="PhoneNumber" class="form-label"></label><input asp-for="PhoneNumber" class="form-control" /><span asp-validation-for="PhoneNumber" class="text-danger small"></span></div>
+            <div class="col-md-8"><label asp-for="Email" class="form-label"></label><input asp-for="Email" type="email" class="form-control" /><span asp-validation-for="Email" class="text-danger small"></span></div>
+            <div class="col-md-4"><label asp-for="Role" class="form-label">Role</label>
+              <select asp-for="Role" class="form-select" id="roleSelect">
+                <option value="Receptionist">Receptionist</option><option value="TriageNurse">Triage Nurse</option><option value="Admin">Administrator</option>
+              </select><span asp-validation-for="Role" class="text-danger small"></span></div>
+          </div>
+          <div id="nurseFields" class="row g-3 mt-1 d-none">
+            <div class="col-md-4"><label asp-for="LicenseNumber" class="form-label"></label><input asp-for="LicenseNumber" class="form-control" /></div>
+            <div class="col-md-5"><label asp-for="DepartmentId" class="form-label"></label>
+              <select asp-for="DepartmentId" class="form-select"><option value="">- none -</option>
+                @foreach (var d in departments) { <option value="@d.Id">@d.Name</option> }
+              </select></div>
+            <div class="col-md-3"><label asp-for="YearsOfExperience" class="form-label"></label><input asp-for="YearsOfExperience" type="number" min="0" max="60" class="form-control" /></div>
+          </div>
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-primary">Create and send activation e-mail</button>
+            <a asp-action="Users" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+@section Scripts {
+  @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+  <script>
+    (function () {
+      var sel = document.getElementById('roleSelect'), box = document.getElementById('nurseFields');
+      function sync() { box.classList.toggle('d-none', sel.value !== 'TriageNurse'); }
+      sel.addEventListener('change', sync); sync();
+    })();
+  </script>
+}

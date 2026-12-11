@@ -1,0 +1,129 @@
+@model ClinicAppointmentSystem.ViewModels.Scheduling.CreateScheduleViewModel
+@{
+    ViewData["Title"] = "Create Availability Window";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0"><i class="bi bi-calendar-plus me-2"></i>Create Availability Window (Admin)</h5>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted small mb-3">
+                    This creates an availability window directly (auto-approved). Patients can book
+                    appointments within this window. No fixed slots are pre-generated — patients
+                    choose their own start time based on the services they select.
+                </p>
+                <form asp-action="Create" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="DoctorProfileId" class="form-label fw-semibold">Doctor</label>
+                        <select asp-for="DoctorProfileId" asp-items="Model.DoctorList" class="form-select">
+                            <option value="">— Select a doctor —</option>
+                        </select>
+                        <span asp-validation-for="DoctorProfileId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ScheduleDate" class="form-label fw-semibold">Date</label>
+                        <input asp-for="ScheduleDate" class="form-control" type="date"
+                               min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                        <span asp-validation-for="ScheduleDate" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="StartTime" class="form-label fw-semibold">
+                                <i class="bi bi-clock me-1 text-success"></i>Available From
+                            </label>
+                            <input asp-for="StartTime" class="form-control" type="time" id="startInput" />
+                            <span asp-validation-for="StartTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="EndTime" class="form-label fw-semibold">
+                                <i class="bi bi-clock me-1 text-danger"></i>Available Until
+                            </label>
+                            <input asp-for="EndTime" class="form-control" type="time" id="endInput" />
+                            <span asp-validation-for="EndTime" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="BufferMinutes" class="form-label fw-semibold">
+                            Buffer Between Appointments
+                            <span class="text-muted small fw-normal">(optional, 0–60 min)</span>
+                        </label>
+                        <input asp-for="BufferMinutes" class="form-control" type="number"
+                               min="0" max="60" style="max-width: 120px;" />
+                        <div class="form-text">
+                            Added after each service duration. Invisible to patients.
+                        </div>
+                    </div>
+
+                    <div id="windowSummary" class="alert alert-light border small d-none mb-3"></div>
+
+                    <div class="mb-4">
+                        <label asp-for="Notes" class="form-label fw-semibold">Notes (optional)</label>
+                        <input asp-for="Notes" class="form-control"
+                               placeholder="e.g. Morning shift — cardiology patients only" />
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                            <i class="bi bi-check-circle me-1"></i>Create Availability Window
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script>
+        function updateSummary() {
+            var start  = document.querySelector('#startInput').value;
+            var end    = document.querySelector('#endInput').value;
+            var buffer = parseInt(document.querySelector('#BufferMinutes').value) || 0;
+            if (!start || !end) return;
+            var [sh, sm] = start.split(':').map(Number);
+            var [eh, em] = end.split(':').map(Number);
+            var mins = (eh * 60 + em) - (sh * 60 + sm);
+            if (mins <= 0) return;
+            var s = document.getElementById('windowSummary');
+            s.textContent = 'Window: ' + start + ' – ' + end + ' (' + mins + ' min).' +
+                (buffer > 0 ? ' Buffer: ' + buffer + ' min.' : ' No buffer.');
+            s.classList.remove('d-none');
+        }
+        document.querySelectorAll('#startInput,#endInput,#BufferMinutes').forEach(function (el) {
+            el.addEventListener('change', updateSummary);
+        });
+
+        // Same-day scheduling: when the selected date is TODAY, prevent
+        // choosing a start time already in the past (the browser enforces
+        // the min attribute on <input type="time">). Future dates are
+        // unrestricted.
+        (function () {
+            var dateInput = document.querySelector('input[name="ScheduleDate"]');
+            var startInput = document.querySelector('#startInput');
+            if (!dateInput || !startInput) return;
+            function applyStartMin() {
+                var now = new Date();
+                var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+                var todayStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+                if (dateInput.value === todayStr) {
+                    startInput.min = pad(now.getHours()) + ':' + pad(now.getMinutes());
+                } else {
+                    startInput.min = '';
+                }
+            }
+            dateInput.addEventListener('change', applyStartMin);
+            applyStartMin();
+        })();
+    </script>
+}

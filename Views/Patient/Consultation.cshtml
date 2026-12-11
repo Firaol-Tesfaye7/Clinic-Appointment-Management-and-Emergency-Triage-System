@@ -1,0 +1,42 @@
+@model ClinicAppointmentSystem.ViewModels.Doctor.ConsultationViewModel
+@{
+    ViewData["Title"] = "Consultation Summary";
+}
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="mb-0"><i class="bi bi-journal-medical me-2"></i>Consultation Summary</h4>
+                <div class="text-muted small">@Model.DoctorName &middot; @Model.AppointmentDate.ToString("dd MMM yyyy") &middot; Appointment @Model.AppointmentNumber</div>
+            </div>
+            <a asp-action="Details" asp-route-id="@Model.AppointmentId" class="btn btn-outline-secondary btn-sm">Back</a>
+        </div>
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4">Diagnosis</dt><dd class="col-sm-8" style="white-space:pre-wrap">@(Model.Diagnosis ?? "—")</dd>
+                    <dt class="col-sm-4">Treatment plan</dt><dd class="col-sm-8" style="white-space:pre-wrap">@(Model.TreatmentPlan ?? "—")</dd>
+                    <dt class="col-sm-4">Prescriptions</dt><dd class="col-sm-8" style="white-space:pre-wrap">@(Model.Prescriptions ?? "—")</dd>
+                    <dt class="col-sm-4">Follow-up</dt>
+                    <dd class="col-sm-8" style="white-space:pre-wrap">@(Model.FollowUpInstructions ?? "—")@(Model.FollowUpDate.HasValue ? " (by " + Model.FollowUpDate.Value.ToString("dd MMM yyyy") + ")" : "")</dd>
+                </dl>
+            </div>
+        </div>
+        @if (Model.Addenda.Any())
+        {
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white fw-semibold">Notes added by your doctor later</div>
+                <div class="card-body">
+                    @foreach (var a in Model.Addenda)
+                    {
+                        <div class="border-start border-3 ps-3 mb-3">
+                            <div class="small text-muted">@a.AuthorName &middot; @ClinicAppointmentSystem.Services.ClinicTime.Format(a.CreatedAt, "dd MMM yyyy HH:mm")</div>
+                            <div style="white-space:pre-wrap">@a.Text</div>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        <p class="text-muted small mt-3">This summary is a copy of your clinical record at FLIY Clinic. Contact the clinic if anything looks wrong.</p>
+    </div>
+</div>

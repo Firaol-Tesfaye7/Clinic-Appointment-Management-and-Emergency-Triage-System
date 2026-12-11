@@ -1,0 +1,57 @@
+@model IList<ClinicAppointmentSystem.ViewModels.Admin.ConsultationFeeListItemViewModel>
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "Consultation Fees";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+    <h4 class="fw-bold mb-0"><i class="bi bi-currency-exchange me-2 text-primary"></i>Consultation Fees</h4>
+    <a asp-action="CreateConsultationFee" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-circle me-1"></i>Add Fee
+    </a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Department</th>
+                    <th>Doctor</th>
+                    <th>Appointment Type</th>
+                    <th>Fee (ETB)</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in Model)
+                {
+                    <tr>
+                        <td>@f.DepartmentName</td>
+                        <td>@(f.DoctorName ?? "<span class=\"text-muted fst-italic\">Department Default</span>")</td>
+                        <td>@(f.AppointmentType == AppointmentType.FollowUp ? "Follow-up" : "First Visit")</td>
+                        <td class="fw-bold">@f.Fee.ToString("N2")</td>
+                        <td>
+                            <span class="badge @(f.IsActive ? "bg-success" : "bg-secondary")">
+                                @(f.IsActive ? "Active" : "Inactive")
+                            </span>
+                        </td>
+                        <td class="small text-muted">@f.CreatedAt.ToString("dd MMM yyyy")</td>
+                        <td class="d-flex gap-1">
+                            <a asp-action="EditConsultationFee" asp-route-id="@f.Id"
+                               class="btn btn-sm btn-outline-primary">Edit</a>
+                            <form asp-action="ToggleConsultationFeeActive" asp-route-id="@f.Id" method="post">
+                                @Html.AntiForgeryToken()
+                                <button class="btn btn-sm @(f.IsActive ? "btn-outline-warning" : "btn-outline-success")">
+                                    @(f.IsActive ? "Deactivate" : "Activate")
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

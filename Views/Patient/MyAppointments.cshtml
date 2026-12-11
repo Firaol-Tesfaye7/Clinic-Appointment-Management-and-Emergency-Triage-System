@@ -1,0 +1,64 @@
+@model IList<ClinicAppointmentSystem.ViewModels.Appointments.AppointmentListItemViewModel>
+@{
+    ViewData["Title"] = "My Appointments";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-3">
+    <h4 class="fw-bold mb-0"><i class="bi bi-calendar-check me-2 text-primary"></i>My Appointments</h4>
+    <a asp-action="Book" class="btn btn-primary btn-sm">
+        <i class="bi bi-plus-circle me-1"></i>New Booking
+    </a>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No appointments found.</div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Ref #</th><th>Date</th><th>Time</th>
+                        <th>Doctor</th><th>Service</th><th>Status</th><th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model)
+                    {
+                        <tr>
+                            <td class="font-monospace small">@a.AppointmentNumber</td>
+                            <td>@a.DateFormatted</td>
+                            <td>@a.TimeFormatted</td>
+                            <td>@a.DoctorName</td>
+                            <td>@a.ServiceName</td>
+                            <td><span class="badge @a.StatusBadgeClass">@a.Status</span></td>
+                            <td class="d-flex gap-1 align-items-center">
+                                <a asp-action="Details" asp-route-id="@a.Id"
+                                   class="btn btn-sm btn-outline-primary">View</a>
+                                @if (a.Status == ClinicAppointmentSystem.Models.AppointmentStatus.Pending ||
+                                     a.Status == ClinicAppointmentSystem.Models.AppointmentStatus.Confirmed)
+                                {
+                                    if (a.WithinChangeCutoff)
+                                    {
+                                        <span class="badge bg-secondary d-inline-flex align-items-center gap-1"
+                                              title="Rescheduling and cancellation are locked when 3 hours or less remain before the start time.">
+                                            <i class="bi bi-lock-fill"></i> Locked (3-hour window)
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <a asp-action="Reschedule" asp-route-id="@a.Id"
+                                           class="btn btn-sm btn-outline-warning">Reschedule</a>
+                                    }
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

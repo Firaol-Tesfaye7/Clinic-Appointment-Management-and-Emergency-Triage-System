@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - FLIY Clinic</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <!-- Bootstrap Icons CDN -->
+    <link rel="stylesheet"
+          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/ClinicAppointmentSystem.styles.css" asp-append-version="true" />
+    <style>
+        /* Clinic brand colours */
+        :root {
+            --clinic-primary: #0d6efd;
+            --clinic-dark:    #0a3d6b;
+        }
+        .navbar-clinic { background-color: var(--clinic-dark); }
+        .navbar-clinic .navbar-brand,
+        .navbar-clinic .nav-link { color: #fff !important; }
+        .navbar-clinic .nav-link:hover { color: #90cdf4 !important; }
+        .navbar-clinic .nav-link.active { color: #fbbf24 !important; font-weight: 600; }
+        body { background-color: #f8fafc; }
+        .sidebar-card { border-left: 4px solid var(--clinic-primary); }
+        footer { margin-top: 3rem; }
+    </style>
+</head>
+<body>
+    <!-- ── Top navigation bar ─────────────────────────────────────────────── -->
+    <header>
+        <nav class="navbar navbar-expand-md navbar-clinic shadow-sm">
+            <div class="container-fluid">
+                <!-- Brand -->
+                <a class="navbar-brand fw-bold" asp-controller="Home" asp-action="Index">
+                    <i class="bi bi-hospital me-1"></i>FLIY Clinic
+                </a>
+
+                <button class="navbar-toggler border-secondary" type="button"
+                        data-bs-toggle="collapse" data-bs-target="#mainNav"
+                        aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-md-0">
+
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <!-- ── PATIENT links ── -->
+                            @if (User.IsInRole("Patient"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Patient" asp-action="Index">
+                                        <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Patient" asp-action="MyAppointments">
+                                        <i class="bi bi-calendar-check me-1"></i>My Appointments
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Patient" asp-action="Book">
+                                        <i class="bi bi-plus-circle me-1"></i>Book Appointment
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Account" asp-action="EditProfile">
+                                        <i class="bi bi-person-circle me-1"></i>Edit Profile
+                                    </a>
+                                </li>
+                            }
+
+                            <!-- ── DOCTOR links ── -->
+                            @if (User.IsInRole("Doctor"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Doctor" asp-action="Index">
+                                        <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Doctor" asp-action="MyAppointments">
+                                        <i class="bi bi-calendar3 me-1"></i>Appointments
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Doctor" asp-action="DailySchedule">
+                                        <i class="bi bi-clock me-1"></i>Daily Schedule
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Triage" asp-action="Queue">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>Triage Queue
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Schedule" asp-action="Index">
+                                        <i class="bi bi-calendar-week me-1"></i>Schedules
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Schedule" asp-action="Request">
+                                        <i class="bi bi-calendar-plus me-1"></i>Request Schedule
+                                    </a>
+                                </li>
+                            }
+
+                            <!-- ── RECEPTIONIST links ── -->
+                            @if (User.IsInRole("Receptionist"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Receptionist" asp-action="Index">
+                                        <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Receptionist" asp-action="AppointmentRequests">
+                                        <i class="bi bi-hourglass-split me-1"></i>Appointment Requests
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Receptionist" asp-action="EarlyReleases">
+                                        <i class="bi bi-box-arrow-up-right me-1"></i>Early Releases
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Receptionist" asp-action="Book">
+                                        <i class="bi bi-plus-circle me-1"></i>New Appointment
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Receptionist" asp-action="RegisterPatient">
+                                        <i class="bi bi-person-plus me-1"></i>Register Patient
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Receptionist" asp-action="NurseAssignment">
+                                        <i class="bi bi-person-gear me-1"></i>Nurse Assignment
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Receptionist" asp-action="DailySchedule">
+                                        <i class="bi bi-calendar-day me-1"></i>Daily Schedule
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Triage" asp-action="Queue">
+                                        <i class="bi bi-exclamation-triangle me-1"></i>Triage Queue
+                                    </a>
+                                </li>
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Triage" asp-action="Submit">
+                                        <i class="bi bi-clipboard-plus me-1"></i>New Triage
+                                    </a>
+                                </li>
+                            }
+
+                            <!-- ── TRIAGE NURSE links ── -->
+                            @if (User.IsInRole("TriageNurse"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="TriageNurse" asp-action="Index">
+                                        <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                                    </a>
+                                </li>
+                            }
+
+                            <!-- ── ADMIN links ── -->
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link" asp-controller="Admin" asp-action="Index">
+                                        <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                                    </a>
+                                </li>
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle" href="#"
+                                       data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-people me-1"></i>Manage
+                                    </a>
+                                    <ul class="dropdown-menu dropdown-menu-dark">
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Admin" asp-action="Users">
+                                                <i class="bi bi-people me-1"></i>Users
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Admin" asp-action="Doctors">
+                                                <i class="bi bi-stethoscope me-1"></i>Doctors
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Admin" asp-action="Departments">
+                                                <i class="bi bi-building me-1"></i>Departments
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Admin" asp-action="ConsultationFees">
+                                                <i class="bi bi-currency-exchange me-1"></i>Consultation Fees
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Admin" asp-action="BankAccounts">
+                                                <i class="bi bi-bank me-1"></i>Bank Accounts
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Admin" asp-action="Services">
+                                                <i class="bi bi-clipboard2-pulse me-1"></i>Services
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Admin" asp-action="DoctorServices">
+                                                <i class="bi bi-people me-1"></i>Doctor Services
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Schedule" asp-action="Index">
+                                                <i class="bi bi-calendar-week me-1"></i>Schedules
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="Admin" asp-action="Reports">
+                                                <i class="bi bi-bar-chart-line me-1"></i>Reports
+                                            </a>
+                                        </li>
+                                        <li><hr class="dropdown-divider" /></li>
+                                        <li>
+                                            <a class="dropdown-item" asp-controller="AuditLog" asp-action="Index">
+                                                <i class="bi bi-list-columns-reverse me-1"></i>Audit Log
+                                            </a>
+                                        </li>
+                                    </ul>
+                                </li>
+                            }
+                        }
+                    </ul>
+
+                    <!-- ── Right side: notification bell + user info + logout ── -->
+                    <ul class="navbar-nav ms-auto">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <!-- Notification bell — colour indicates triage urgency -->
+                            <li class="nav-item">
+                                <a class="nav-link position-relative" asp-controller="Notifications" asp-action="Index"
+                                   id="notificationBellLink">
+                                    <i class="bi bi-bell fs-5" id="notificationBellIcon"></i>
+                                    <span id="unreadBadge"
+                                          class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
+                                          style="@(ViewData["UnreadNotificationCount"] != null && (int)ViewData["UnreadNotificationCount"]! > 0 ? "" : "display:none;") font-size:0.6rem;">
+                                        <span id="unreadCount">@(ViewData["UnreadNotificationCount"] ?? 0)</span>
+                                    </span>
+                                </a>
+                            </li>
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle" href="#"
+                                   data-bs-toggle="dropdown" aria-expanded="false">
+                                    <i class="bi bi-person-circle me-1"></i>
+                                    @User.Identity.Name
+                                </a>
+                                <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark">
+                                    <li>
+                                        <span class="dropdown-item-text text-muted small">
+                                            @(User.IsInRole("Admin")        ? "Administrator" :
+                                              User.IsInRole("Doctor")       ? "Doctor" :
+                                              User.IsInRole("Receptionist") ? "Receptionist" :
+                                              User.IsInRole("TriageNurse")  ? "Triage Nurse" :
+                                                                              "Patient")
+                                        </span>
+                                    </li>
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li>
+                                        <a class="dropdown-item small" asp-controller="Account" asp-action="ChangePassword"><i class="bi bi-key me-1"></i>Change password</a>
+                                        <form method="post" asp-controller="Account" asp-action="Logout">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="dropdown-item text-danger">
+                                                <i class="bi bi-box-arrow-right me-1"></i>Logout
+                                            </button>
+                                        </form>
+                                    </li>
+                                </ul>
+                            </li>
+                        }
+                        else
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="Login">
+                                    <i class="bi bi-box-arrow-in-right me-1"></i>Login
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Account" asp-action="Register">
+                                    <i class="bi bi-person-plus me-1"></i>Register
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ── Alert banners (TempData) ─────────────────────────────────────── -->
+    <div class="container-fluid px-4 mt-2">
+        @if (TempData["Success"] != null)
+        {
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Error"] != null)
+        {
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Error"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Warning"] != null)
+        {
+            <div class="alert alert-warning alert-dismissible fade show" role="alert">
+                <i class="bi bi-exclamation-circle me-1"></i> @TempData["Warning"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+        @if (TempData["Info"] != null)
+        {
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                <i class="bi bi-info-circle me-1"></i> @TempData["Info"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        }
+    </div>
+
+    <!-- ── Page body ─────────────────────────────────────────────────────── -->
+    <div class="container-fluid px-4 pb-5">
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top py-3 bg-white">
+        <div class="container text-center text-muted small">
+            &copy; 2026 FLIY Clinic — Clinic Appointment Management and Emergency Triage System
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+
+    @if (User.Identity?.IsAuthenticated == true)
+    {
+        <!-- Toast container for live notification popups -->
+        <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;" id="toastContainer"></div>
+
+        <script>
+            $(function () {
+                // ── SignalR connection for live notifications ────────────────
+                var conn = new signalR.HubConnectionBuilder()
+                    .withUrl('/clinicHub')
+                    .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
+                    .configureLogging(signalR.LogLevel.Information)
+                    .build();
+
+                // Expose the connection + ready promise globally so booking pages
+                // can join per-doctor groups via window.clinicHubConnection.invoke(
+                // 'JoinBookingGroup', doctorProfileId) once the connection is up.
+                window.clinicHubConnection = conn;
+
+                // ── Initialise bell colour from server state ─────────────────
+                // The filter injects whether any unread triage (Danger) notifications
+                // exist, so the bell starts red on page load without waiting for a push.
+                @if (ViewData["HasUnreadTriageNotification"] is bool hasTriage && hasTriage)
+                {
+                    <text>$('#notificationBellIcon').addClass('text-danger');</text>
+                }
+
+                // Helper: "HH:mm" → minutes since midnight, used to keep the slot
+                // dropdown sorted by start time when a slot is re-added live.
+                function toMinutes(t) {
+                    var p = (t || '').split(':');
+                    return p.length === 2 ? (parseInt(p[0], 10) * 60 + parseInt(p[1], 10)) : 0;
+                }
+
+                // ── Live notification received via SignalR ───────────────────
+                conn.on('receiveNotification', function (data) {
+                    // Update the bell badge count
+                    var $badge = $('#unreadBadge');
+                    var current = parseInt($('#unreadCount').text()) || 0;
+                    $('#unreadCount').text(current + 1);
+                    $badge.show();
+
+                    // Triage emergency (type 3 / Danger): turn the bell RED to signal
+                    // urgency — it stays red until the user visits the notification page.
+                    if (data.type === 3) {
+                        $('#notificationBellIcon').addClass('text-danger');
+                    }
+
+                    // On the triage queue page a Critical (type 3) alert is already
+                    // shown by the page's own #criticalAlert banner (driven by the
+                    // triageQueueChanged event). Skip the duplicate toast here so a
+                    // Critical alert shows exactly once per page — the bell count
+                    // above still updates.
+                    if (data.type === 3 && $('#criticalAlert').length) {
+                        return;
+                    }
+
+                    // Build toast — entire row is clickable if an ActionUrl was provided.
+                    var toastId = 'toast-' + Date.now();
+
+                    // Icon + colour by notification type:
+                    //   3 = Danger  → red  (triage emergency)
+                    //   2 = Warning → amber
+                    //   1 = Success → green (appointment confirmed/completed)
+                    //   0 = Info    → blue
+                    var iconClass = data.type === 3 ? 'bi-exclamation-circle text-danger' :
+                                     data.type === 2 ? 'bi-exclamation-triangle text-warning' :
+                                     data.type === 1 ? 'bi-check-circle text-success' :
+                                                        'bi-info-circle text-primary';
+                    var headerBg  = data.type === 3 ? 'bg-danger text-white' : '';
+                    var delay     = data.type === 3 ? 30000 : 6000;
+                    var cursor    = data.url ? 'cursor:pointer;' : '';
+
+                    var bodyHtml = data.url
+                        ? '<div class="toast-body small" style="' + cursor + '" onclick="window.location.href=' + JSON.stringify(data.url) + '">' +
+                          escapeHtml(data.message) +
+                          '<div class="mt-1 small text-muted"><i class="bi bi-arrow-right-circle me-1"></i>Click to view</div>' +
+                          '</div>'
+                        : '<div class="toast-body small">' + escapeHtml(data.message) + '</div>';
+
+                    var toastHtml =
+                        '<div id="' + toastId + '" class="toast" role="alert" data-bs-delay="' + delay + '">' +
+                        '  <div class="toast-header ' + headerBg + '">' +
+                        '    <i class="bi ' + iconClass + ' me-2"></i>' +
+                        '    <strong class="me-auto">' + escapeHtml(data.title) + '</strong>' +
+                        '    <button type="button" class="btn-close ' + (headerBg ? 'btn-close-white' : '') + '" data-bs-dismiss="toast"></button>' +
+                        '  </div>' +
+                        bodyHtml +
+                        '</div>';
+
+                    $('#toastContainer').append(toastHtml);
+                    var toastEl = $('#' + toastId);
+                    new bootstrap.Toast(toastEl[0]).show();
+                    toastEl.on('hidden.bs.toast', function () { toastEl.remove(); });
+
+                    // Critical: also insert a persistent banner above page content
+                    // (unless the triage queue page already manages its own banner).
+                    if (data.type === 3 && !$('#criticalAlert').length) {
+                        $('<div id="criticalAlert" class="alert alert-danger alert-dismissible fade show mb-0" role="alert">' +
+                          '<i class="bi bi-exclamation-octagon me-1"></i><strong>' + escapeHtml(data.title) + '</strong> ' +
+                          escapeHtml(data.message) +
+                          (data.url ? ' <a href="' + escapeHtml(data.url) + '" class="alert-link ms-1">View →</a>' : '') +
+                          '<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>')
+                          .insertAfter('#mainNavbar');
+                    }
+                });
+
+                // ── Slot taken on booking page ────────────────────────────────
+                // Ignore if the booking page is showing a different date — the
+                // slot only disappears when the booked date matches the selected date.
+                conn.on('slotTaken', function (data) {
+                    var selectedDate = $('#dateInput').val();  // "yyyy-MM-dd" or ""
+                    if (selectedDate && data.scheduleDate !== selectedDate) return;
+
+                    $('#slotSelect option[value="' + data.timeSlotId + '"]').remove();
+                    if ($('#slotSelect option:not([disabled])').filter(function () {
+                            return $(this).val() !== '';
+                        }).length === 0) {
+                        $('<option>').prop('disabled', true)
+                                     .text('No slots available')
+                                     .appendTo('#slotSelect');
+                    }
+                });
+
+                // ── Slot freed (cancel or reschedule) ─────────────────────────
+                // Ignore if the booking page is showing a different date — we
+                // only re-add the option when the freed date matches the selected date.
+                conn.on('slotFreed', function (data) {
+                    var $select = $('#slotSelect');
+                    if ($select.length === 0) return;            // not on a booking page
+
+                    var selectedDate = $('#dateInput').val();     // "yyyy-MM-dd" or ""
+                    if (selectedDate && data.scheduleDate !== selectedDate) return;
+
+                    // Already present (e.g. page reloaded)? nothing to do.
+                    if ($select.find('option[value="' + data.timeSlotId + '"]').length) return;
+
+                    var newStart = toMinutes(data.startTime);
+
+                    // Remove "No slots available" placeholder so the slot can show.
+                    $select.find('option[disabled]').each(function () {
+                        if (/No slots/i.test($(this).text())) $(this).remove();
+                    });
+
+                    // Build the option with .val()/.text() — no string concatenation,
+                    // no XSS risk from server data embedded directly in HTML.
+                    // Label format is "HH:mm – HH:mm", identical to the server-rendered
+                    // options produced by GetAvailableSlots (see fix 3 below).
+                    var $newOpt = $('<option>').val(data.timeSlotId)
+                                               .text(data.startTime + ' \u2013 ' + data.endTime);
+
+                    // Insert in time order: find the first real slot whose start time
+                    // is later than the freed slot's start time.
+                    var inserted = false;
+                    $select.find('option').each(function () {
+                        // Match the en-dash (U+2013) the server uses in the label.
+                        var m = $(this).text().match(/^(\d{2}:\d{2})\s*\u2013/);
+                        if (m && toMinutes(m[1]) > newStart) {
+                            $newOpt.insertBefore(this);
+                            inserted = true;
+                            return false; // break $.each
+                        }
+                    });
+                    if (!inserted) {
+                        // Freed slot is the latest of the day — append after placeholders.
+                        $select.append($newOpt);
+                    }
+                });
+
+                // ── Appointment schedule changed (receptionist dashboard) ───
+                conn.on('appointmentScheduleChanged', function (data) {
+                    if ($('#dailyScheduleTable').length) {
+                        location.reload();
+                    }
+                });
+
+                // ── Onclose: keep retrying ────────────────────────────────────
+                conn.onclose(function () {
+                    console.log('SignalR disconnected. Retrying in 5 seconds...');
+                    setTimeout(function () {
+                        conn.start().then(function () {
+                            console.log('SignalR reconnected.');
+                            rejoinBookingGroup();
+                        }).catch(function (err) {
+                            console.error('Reconnect failed:', err.toString());
+                        });
+                    }, 5000);
+                });
+
+                // Re-join the booking group after an automatic reconnect, since
+                // SignalR group membership is per-connection and is lost on reconnect.
+                conn.onreconnected(function () {
+                    console.log('SignalR reconnected.');
+                    rejoinBookingGroup();
+                    // Refresh badge count from server in case notifications arrived
+                    // while we were disconnected.
+                    $.getJSON('/Notifications/UnreadCount', function (r) {
+                        if (r && r.count > 0) {
+                            $('#unreadCount').text(r.count);
+                            $('#unreadBadge').show();
+                        }
+                    });
+                });
+
+                function rejoinBookingGroup() {
+                    if (window.bookingDoctorProfileId != null) {
+                        window.clinicHubConnection.invoke(
+                            'JoinBookingGroup', window.bookingDoctorProfileId)
+                            .catch(function () { /* best-effort */ });
+                    }
+                }
+
+                // Store the start promise so booking pages can wait for the
+                // connection before calling JoinBookingGroup.
+                window.clinicHubReady = conn.start().then(function () {
+                    console.log('SignalR connected for notifications.');
+                    // A booking page that set the doctor it is viewing (before this
+                    // ready handler ran) joins that doctor's group now — this covers
+                    // the reschedule page (fixed doctor) and a pre-selected doctor.
+                    rejoinBookingGroup();
+                }).catch(function (err) {
+                    console.error('SignalR error:', err.toString());
+                });
+            });
+        </script>
+    }
+</body>
+</html>

@@ -1,0 +1,431 @@
+@model ClinicAppointmentSystem.ViewModels.Triage.TriageCaseDetailsViewModel
+@using ClinicAppointmentSystem.Services
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "Triage Case Details";
+
+    var allowedStatuses = Model.Status switch
+    {
+        TriageCaseStatus.InTreatment => new[] { TriageCaseStatus.Completed,   TriageCaseStatus.LeftWithoutBeingSeen },
+        // Pre-treatment stages: the patient may have left — treatment starts via "Take case".
+        TriageCaseStatus.AwaitingDoctor => new[] { TriageCaseStatus.LeftWithoutBeingSeen },
+        TriageCaseStatus.AwaitingNurse  => new[] { TriageCaseStatus.LeftWithoutBeingSeen },
+        TriageCaseStatus.WithNurse       => new[] { TriageCaseStatus.LeftWithoutBeingSeen },
+        TriageCaseStatus.Waiting        => new[] { TriageCaseStatus.LeftWithoutBeingSeen },
+        _                            => Array.Empty<TriageCaseStatus>()
+    };
+    bool canChangeStatus   = allowedStatuses.Length > 0 && User.IsInRole("Doctor");
+    bool canTakeCase       = TriageEscalationRules.DoctorMayTake(Model.Status, Model.AssignedPriority, Model.ArrivedAt, DateTime.UtcNow) && User.IsInRole("Doctor");
+    bool canChangePriority = false; // Priority change disabled: priority is set at triage assessment.
+    bool canAddVitals      = Model.Status is TriageCaseStatus.AwaitingDoctor or TriageCaseStatus.InTreatment
+                             && User.IsInRole("Doctor");
+    bool canEditNotes      = Model.Status == TriageCaseStatus.InTreatment && User.IsInRole("Doctor");
+    bool canReassign       = false; // Reassignment disabled: the taking doctor treats the patient.
+}
+
+<div class="alert alert-warning py-2 small mb-2 mt-3">
+    <i class="bi bi-info-circle me-1"></i>
+    Priority suggestions are decision support only. The final triage classification is always made by the responsible clinician.
+</div>
+
+<div class="mb-2">
+    <a asp-action="Queue" class="text-muted small">
+        <i class="bi bi-arrow-left me-1"></i>Back to Queue
+    </a>
+</div>
+
+<div class="row g-3">
+    <!-- LEFT: case info + vitals history -->
+    <div class="col-lg-7">
+        <!-- Case info card -->
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-clipboard2-pulse me-2 text-danger"></i>@Model.CaseNumber
+                </h5>
+                <span class="badge fs-6
+                    @(Model.Status == TriageCaseStatus.Waiting ? "bg-info text-dark" :
+                      Model.Status == TriageCaseStatus.InTreatment ? "bg-primary" :
+                      Model.Status == TriageCaseStatus.Completed ? "bg-success" : "bg-dark")">
+                    @Model.Status
+                </span>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0 small">
+                    <dt class="col-sm-4 text-muted">Patient</dt>
+                    <dd class="col-sm-8 fw-semibold">@Model.PatientName</dd>
+                    @if (Model.IsWalkIn)
+                    {
+                        <dt class="col-sm-4 text-muted">Age / Gender</dt>
+                        <dd class="col-sm-8">@Model.WalkInAge / @Model.WalkInGender</dd>
+                    }
+                    <dt class="col-sm-4 text-muted">Chief Complaint</dt>
+                    <dd class="col-sm-8">@Model.ChiefComplaint</dd>
+                    <dt class="col-sm-4 text-muted">Symptoms</dt>
+                    <dd class="col-sm-8">@Model.Symptoms</dd>
+                    <dt class="col-sm-4 text-muted">Arrived</dt>
+                    <dd class="col-sm-8">@Model.ArrivedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</dd>
+                    @if (Model.AttendedAt.HasValue)
+                    {
+                        <dt class="col-sm-4 text-muted">In Treatment</dt>
+                        <dd class="col-sm-8">@Model.AttendedAt.Value.ToLocalTime().ToString("dd MMM, HH:mm")</dd>
+                    }
+                    @if (Model.ClosedAt.HasValue)
+                    {
+                        <dt class="col-sm-4 text-muted">Closed</dt>
+                        <dd class="col-sm-8">@Model.ClosedAt.Value.ToLocalTime().ToString("dd MMM, HH:mm")</dd>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.AssignedDoctorName))
+                    {
+                        <dt class="col-sm-4 text-muted">Doctor</dt>
+                        <dd class="col-sm-8">@Model.AssignedDoctorName</dd>
+                    }
+                    <dt class="col-sm-4 text-muted">Submitted by</dt>
+                    <dd class="col-sm-8">@Model.SubmittedByName</dd>
+                </dl>
+
+                <hr class="my-2" />
+
+                <!-- Priority -->
+                <h6 class="fw-semibold mb-2 small">Priority</h6>
+                <div class="d-flex gap-3 align-items-center mb-1">
+                    <div>
+                        <span class="text-muted" style="font-size:.75rem">Suggested:</span>
+                        <span class="badge @(Model.SuggestedPriority == TriagePriority.Critical ? "bg-danger" : Model.SuggestedPriority == TriagePriority.Urgent ? "bg-warning text-dark" : "bg-success")">
+                            @Model.SuggestedPriority
+                        </span>
+                    </div>
+                    <div>
+                        <span class="text-muted" style="font-size:.75rem">Assigned:</span>
+                        <span class="badge @(Model.AssignedPriority == TriagePriority.Critical ? "bg-danger" : Model.AssignedPriority == TriagePriority.Urgent ? "bg-warning text-dark" : "bg-success")">
+                            @Model.AssignedPriority
+                        </span>
+                    </div>
+                    @if (Model.IsOverridden) { <span class="badge bg-secondary small">Overridden</span> }
+                </div>
+                <p class="text-muted" style="font-size:.75rem">@Model.SuggestionExplanation</p>
+                @if (Model.IsOverridden && !string.IsNullOrEmpty(Model.PriorityOverrideReason))
+                {
+                    <p class="small"><strong>Override reason:</strong> @Model.PriorityOverrideReason</p>
+                }
+
+                <hr class="my-2" />
+
+                <!-- Nurse Assessment Summary -->
+                <h6 class="fw-semibold mb-2 small">
+                    <i class="bi bi-clipboard2-check me-1 text-info"></i>Nurse Assessment
+                </h6>
+                @if (Model.AssessmentCompletedAt.HasValue)
+                {
+                    <dl class="row mb-0 small">
+                        @if (!string.IsNullOrEmpty(Model.AssignedNurseName))
+                        {
+                            <dt class="col-sm-4 text-muted">Assessed by</dt>
+                            <dd class="col-sm-8">@Model.AssignedNurseName</dd>
+                        }
+                        <dt class="col-sm-4 text-muted">Completed at</dt>
+                        <dd class="col-sm-8">@Model.AssessmentCompletedAt.Value.ToLocalTime().ToString("dd MMM yyyy, HH:mm")</dd>
+                        @if (Model.TemperatureCelsius.HasValue)
+                        {
+                            <dt class="col-sm-4 text-muted">Temperature</dt>
+                            <dd class="col-sm-8">@Model.TemperatureCelsius.Value.ToString("F1") °C</dd>
+                        }
+                        @if (Model.PulseRate.HasValue)
+                        {
+                            <dt class="col-sm-4 text-muted">Pulse</dt>
+                            <dd class="col-sm-8">@Model.PulseRate bpm</dd>
+                        }
+                        @if (Model.BloodPressureSystolic.HasValue)
+                        {
+                            <dt class="col-sm-4 text-muted">Blood Pressure</dt>
+                            <dd class="col-sm-8">@Model.BloodPressureSystolic / @Model.BloodPressureDiastolic mmHg</dd>
+                        }
+                        @if (Model.RespiratoryRate.HasValue)
+                        {
+                            <dt class="col-sm-4 text-muted">Resp. Rate</dt>
+                            <dd class="col-sm-8">@Model.RespiratoryRate breaths/min</dd>
+                        }
+                        @if (Model.OxygenSaturation.HasValue)
+                        {
+                            <dt class="col-sm-4 text-muted">SpO₂</dt>
+                            <dd class="col-sm-8">
+                                @{
+                                    var spoBadge = Model.OxygenSaturation < 90 ? "bg-danger" :
+                                                   Model.OxygenSaturation < 94 ? "bg-warning text-dark" : "bg-success";
+                                }
+                                <span class="badge @spoBadge">@Model.OxygenSaturation%</span>
+                            </dd>
+                        }
+                        @{
+                            // Show the nurse's clinical observations from the assessment vital reading
+                            var nurseObs = Model.VitalHistory
+                                .Where(v => v.ObservationNotes != null && v.ObservationNotes != "Initial assessment")
+                                .OrderByDescending(v => v.RecordedAt)
+                                .Select(v => v.ObservationNotes)
+                                .FirstOrDefault();
+                        }
+                        @if (!string.IsNullOrWhiteSpace(nurseObs))
+                        {
+                            <dt class="col-sm-4 text-muted">Clinical Observations</dt>
+                            <dd class="col-sm-8">@nurseObs</dd>
+                        }
+                    </dl>
+                }
+                else
+                {
+                    <p class="text-muted small mb-0">
+                        <i class="bi bi-clock me-1"></i>Nurse assessment not yet completed.
+                    </p>
+                }
+            </div>
+
+            @if (canTakeCase)
+            {
+                <div class="card-footer bg-white">
+                    <form asp-action="TakeCase" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        <button class="btn btn-success w-100 fw-semibold">
+                            <i class="bi bi-hand-index me-1"></i>Take This Case
+                        </button>
+                    </form>
+                </div>
+            }
+        </div>
+
+        <!-- OPTION A: Vital-sign history -->
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-2">
+                <h6 class="mb-0 fw-semibold">
+                    <i class="bi bi-activity me-1 text-danger"></i>Vital Sign History
+                </h6>
+                <span class="badge bg-secondary">@Model.VitalHistory.Count reading(s)</span>
+            </div>
+            @if (!Model.VitalHistory.Any())
+            {
+                <div class="card-body text-muted small py-3">No vital signs recorded yet.</div>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0 small align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Time</th>
+                                <th>Temp</th>
+                                <th>Pulse</th>
+                                <th>BP</th>
+                                <th>RR</th>
+                                <th>SpO2</th>
+                                <th>By</th>
+                                <th>Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var v in Model.VitalHistory)
+                            {
+                                <tr>
+                                    <td class="text-muted">@v.RecordedAt.ToLocalTime().ToString("HH:mm")</td>
+                                    <td>@(v.TemperatureCelsius?.ToString("F1") ?? "—")</td>
+                                    <td>@(v.PulseRate?.ToString() ?? "—")</td>
+                                    <td>
+                                        @if (v.BloodPressureSystolic.HasValue)
+                                        {
+                                            @($"{v.BloodPressureSystolic}/{v.BloodPressureDiastolic}")
+                                        }
+                                        else { <text>—</text> }
+                                    </td>
+                                    <td>@(v.RespiratoryRate?.ToString() ?? "—")</td>
+                                    <td>
+                                        @if (v.OxygenSaturation.HasValue)
+                                        {
+                                            var spoBadge = v.OxygenSaturation < 90 ? "bg-danger" :
+                                                           v.OxygenSaturation < 94 ? "bg-warning text-dark" : "bg-success";
+                                            <span class="badge @spoBadge">@v.OxygenSaturation%</span>
+                                        }
+                                        else { <text>—</text> }
+                                    </td>
+                                    <td class="text-muted">@v.RecordedByName</td>
+                                    <td class="text-muted">@(v.ObservationNotes ?? "")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            @if (canAddVitals)
+            {
+                <div class="card-footer bg-light">
+                    <form asp-action="AddVitalReading" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="row g-2 align-items-end">
+                            <div class="col-auto">
+                                <label class="form-label form-label-sm mb-0">Temp</label>
+                                <input name="temp" class="form-control form-control-sm" type="number" step="0.1" style="width:75px" placeholder="°C"/>
+                            </div>
+                            <div class="col-auto">
+                                <label class="form-label form-label-sm mb-0">Pulse</label>
+                                <input name="pulse" class="form-control form-control-sm" type="number" style="width:65px" placeholder="bpm"/>
+                            </div>
+                            <div class="col-auto">
+                                <label class="form-label form-label-sm mb-0">BP Sys</label>
+                                <input name="systolic" class="form-control form-control-sm" type="number" style="width:65px"/>
+                            </div>
+                            <div class="col-auto">
+                                <label class="form-label form-label-sm mb-0">Dia</label>
+                                <input name="diastolic" class="form-control form-control-sm" type="number" style="width:65px"/>
+                            </div>
+                            <div class="col-auto">
+                                <label class="form-label form-label-sm mb-0">RR</label>
+                                <input name="respRate" class="form-control form-control-sm" type="number" style="width:60px"/>
+                            </div>
+                            <div class="col-auto">
+                                <label class="form-label form-label-sm mb-0">SpO2</label>
+                                <input name="spo2" class="form-control form-control-sm" type="number" style="width:65px" placeholder="%"/>
+                            </div>
+                            <div class="col">
+                                <label class="form-label form-label-sm mb-0">Observations</label>
+                                <input name="observationNotes" class="form-control form-control-sm" placeholder="Optional notes"/>
+                            </div>
+                            <div class="col-auto">
+                                <button type="submit" class="btn btn-danger btn-sm">
+                                    <i class="bi bi-plus-circle me-1"></i>Record
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            }
+        </div>
+
+        <!-- OPTION A: Treatment notes -->
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white py-2">
+                <h6 class="mb-0 fw-semibold">
+                    <i class="bi bi-journal-medical me-1 text-primary"></i>Treatment Notes
+                </h6>
+            </div>
+            <div class="card-body">
+                @if (!string.IsNullOrEmpty(Model.TreatmentNotes))
+                {
+                    <p class="small mb-2 p-2 bg-light rounded">@Model.TreatmentNotes</p>
+                }
+                else
+                {
+                    <p class="text-muted small mb-2">No treatment notes recorded yet.</p>
+                }
+
+                @if (canEditNotes)
+                {
+                    <form asp-action="SaveTreatmentNotes" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <textarea name="notes" class="form-control form-control-sm mb-2" rows="3"
+                                  placeholder="Record treatment observations, interventions, medications administered…"
+                                  maxlength="4000">@Model.TreatmentNotes</textarea>
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="bi bi-save me-1"></i>Save Notes
+                        </button>
+                    </form>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- RIGHT: action panels -->
+    <div class="col-lg-5">
+        @if (canChangeStatus)
+        {
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-primary text-white py-2">
+                    <h6 class="mb-0"><i class="bi bi-arrow-repeat me-2"></i>Change Status</h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="ChangeStatus" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <input type="hidden" asp-for="Status" />
+                        <div class="mb-2">
+                            <select asp-for="NewStatus" class="form-select form-select-sm">
+                                <option value="">— Select —</option>
+                                @foreach (var s in allowedStatuses)
+                                {
+                                    <option value="@((int)s)">@s</option>
+                                }
+                            </select>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm w-100">
+                            <i class="bi bi-check-lg me-1"></i>Update Status
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        @if (canChangePriority)
+        {
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-warning text-dark py-2">
+                    <h6 class="mb-0"><i class="bi bi-shuffle me-2"></i>Change Priority</h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="ChangePriority" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="Id" />
+                        <div class="mb-2">
+                            <select asp-for="NewPriority" class="form-select form-select-sm">
+                                <option value="">— Select —</option>
+                                @foreach (var p in Enum.GetValues<TriagePriority>())
+                                {
+                                    <option value="@((int)p)">@p</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <input asp-for="ChangePriorityReason" class="form-control form-control-sm"
+                                   placeholder="Reason (required)" />
+                        </div>
+                        <button type="submit" class="btn btn-warning btn-sm w-100 text-dark">
+                            <i class="bi bi-check-lg me-1"></i>Change Priority
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+
+        <!-- Reassignment (assigned doctor only) -->
+        @if (canReassign)
+        {
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-secondary text-white py-2">
+                    <h6 class="mb-0"><i class="bi bi-person-arrow-right me-2"></i>Reassign Case</h6>
+                </div>
+                <div class="card-body">
+                    <form asp-action="ReassignCase" asp-route-id="@Model.Id" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-2">
+                            <label class="form-label form-label-sm fw-semibold">Assign to Doctor</label>
+                            <select name="newDoctorProfileId" class="form-select form-select-sm">
+                                <option value="">— Select a doctor —</option>
+                                @foreach (var d in Model.AvailableDoctors)
+                                {
+                                    @if (d.ProfileId != Model.AssignedDoctorProfileId)
+                                    {
+                                        <option value="@d.ProfileId">@d.FullName</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <input name="reassignReason" class="form-control form-control-sm"
+                                   placeholder="Reason for reassignment (required)" maxlength="500" required />
+                        </div>
+                        <button type="submit" class="btn btn-secondary btn-sm w-100">
+                            <i class="bi bi-person-check me-1"></i>Reassign
+                        </button>
+                    </form>
+                </div>
+            </div>
+        }
+    </div>
+</div>

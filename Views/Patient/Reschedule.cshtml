@@ -1,0 +1,112 @@
+@model ClinicAppointmentSystem.ViewModels.Appointments.BookAppointmentViewModel
+@{
+    ViewData["Title"] = "Reschedule Appointment";
+    var oldId = (int)ViewBag.OldAppointmentId;
+    var current = ViewBag.CurrentDetails as ClinicAppointmentSystem.ViewModels.Appointments.AppointmentDetailsViewModel;
+}
+
+<div class="mt-3 mb-2">
+    <a asp-action="MyAppointments" class="text-muted small">
+        <i class="bi bi-arrow-left me-1"></i>Back to My Appointments
+    </a>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        @if (current != null)
+        {
+            <div class="alert alert-warning d-flex align-items-center gap-2 mb-3">
+                <i class="bi bi-arrow-repeat fs-5"></i>
+                <div>
+                    <strong>Rescheduling:</strong> @current.AppointmentNumber —
+                    @current.Date.ToString("dd MMM yyyy") at @current.StartTime.ToString("HH:mm")
+                    with @current.DoctorName
+                </div>
+            </div>
+        }
+
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-warning text-dark py-3">
+                <h5 class="mb-0"><i class="bi bi-arrow-repeat me-2"></i>Choose a New Start Time</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Reschedule" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="oldId" value="@oldId" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-5">
+                            <label asp-for="AppointmentDate" class="form-label fw-semibold">New Date</label>
+                            <input asp-for="AppointmentDate" class="form-control" type="date"
+                                   id="dateInput"
+                                   min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-7">
+                            <label asp-for="StartTime" class="form-label fw-semibold">
+                                Available Start Times
+                                <span id="slotsSpinner" class="spinner-border spinner-border-sm ms-1 d-none" role="status"></span>
+                            </label>
+                            <select asp-for="StartTime" class="form-select" id="startTimeSelect">
+                                <option value="">— Pick a date first —</option>
+                            </select>
+                            <div id="endTimePreview" class="text-muted small mt-1 d-none">
+                                Ends at: <strong id="endTimeText"></strong>
+                            </div>
+                            <span asp-validation-for="StartTime" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <input type="hidden" asp-for="DoctorProfileId" />
+                    <input type="hidden" asp-for="MedicalServiceId" />
+                    <input type="hidden" asp-for="ReasonForVisit" />
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-warning px-4 fw-semibold text-dark">
+                            <i class="bi bi-check-circle me-1"></i>Confirm Reschedule
+                        </button>
+                        <a asp-action="MyAppointments" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script>
+        const doctorId = @Model.DoctorProfileId;
+        const serviceId = @Model.MedicalServiceId;
+        window.bookingDoctorProfileId = doctorId;
+
+        function loadStartTimes() {
+            const date = $('#dateInput').val();
+            if (!date) return;
+            $('#slotsSpinner').removeClass('d-none');
+            $('#startTimeSelect').empty().append('<option>Loading…</option>');
+            $.getJSON('@Url.Action("GetAvailableSlots", "Patient")',
+                { doctorId, date, serviceDuration: @((int)(ViewBag.ServiceDuration is int d and > 0 ? d : 30)) },
+                function (times) {
+                    $('#startTimeSelect').empty().append('<option value="">— Select a start time —</option>');
+                    if (times.length === 0) {
+                        $('#startTimeSelect').append('<option disabled>No times available</option>');
+                    } else {
+                        times.forEach(t =>
+                            $('#startTimeSelect').append(
+                                `<option value="${t.startTime}" data-end="${t.endTime}">${t.label}</option>`
+                            ));
+                    }
+                }
+            ).always(() => $('#slotsSpinner').addClass('d-none'));
+        }
+
+        $('#dateInput').on('change', loadStartTimes);
+        $('#startTimeSelect').on('change', function () {
+            const end = $(this).find('option:selected').data('end');
+            if (end) { $('#endTimeText').text(end); $('#endTimePreview').removeClass('d-none'); }
+            else { $('#endTimePreview').addClass('d-none'); }
+        });
+    </script>
+}

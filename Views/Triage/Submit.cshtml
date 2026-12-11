@@ -1,0 +1,363 @@
+@model ClinicAppointmentSystem.ViewModels.Triage.TriageSubmitViewModel
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "New Triage Case";
+    var isClinician = User.IsInRole("Doctor");
+}
+
+<div class="alert alert-warning py-2 small mb-3 mt-3">
+    <i class="bi bi-info-circle me-1"></i>
+    Priority suggestions are decision support only. The final triage classification is always made by the responsible clinician.
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-danger text-white py-3">
+                <h5 class="mb-0"><i class="bi bi-clipboard-plus me-2"></i>Submit Triage Case</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Submit" method="post" id="triageForm">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <!-- Patient section -->
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2">
+                        <span class="badge bg-primary rounded-circle me-1">1</span> Patient Information
+                    </h6>
+
+                    <div class="form-check mb-3">
+                        <input asp-for="IsWalkIn" class="form-check-input" id="walkInToggle" />
+                        <label asp-for="IsWalkIn" class="form-check-label">Walk-in patient (no registered profile)</label>
+                    </div>
+
+                    <div id="registeredPatient" class="mb-3">
+                        <label asp-for="PatientProfileId" class="form-label fw-semibold">Search Patient by Name or Email</label>
+                        <!-- AJAX search box (Option A improvement 4) -->
+                        <div id="patientSearchBox" class="mb-2 position-relative">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" id="patientSearch" class="form-control"
+                                       placeholder="Type name or email…" autocomplete="off" />
+                            </div>
+                            <ul id="searchResults" class="list-group position-absolute w-100"
+                                style="z-index:1050;display:none;max-height:220px;overflow-y:auto;box-shadow:0 4px 12px rgba(0,0,0,.15);"></ul>
+                        </div>
+
+                        <!-- Selected patient info panel — shown after selection -->
+                        <div id="selectedPatientInfo" class="alert alert-success py-2 d-none">
+                            <!-- populated by JS -->
+                        </div>
+
+                        <input asp-for="PatientProfileId" type="hidden" />
+                        <div class="form-text text-muted small">
+                            Type at least 2 characters to search. Click a result to select.
+                        </div>
+                        <span asp-validation-for="PatientProfileId" class="text-danger small"></span>
+                    </div>
+
+                    <div id="walkInFields" style="display:none">
+                        <!-- Duplicate warning (Option A improvement 5) -->
+                        <div id="duplicateWarning" class="alert alert-warning py-2 small mb-2 d-none">
+                        </div>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label asp-for="WalkInName" class="form-label fw-semibold"></label>
+                                <input asp-for="WalkInName" class="form-control" placeholder="Full name" />
+                                <span asp-validation-for="WalkInName" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-3">
+                                <label asp-for="WalkInAge" class="form-label fw-semibold"></label>
+                                <input asp-for="WalkInAge" class="form-control" type="number" min="0" max="150" />
+                                <span asp-validation-for="WalkInAge" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-3">
+                                <label asp-for="WalkInGender" class="form-label fw-semibold"></label>
+                                <select asp-for="WalkInGender" class="form-select">
+                                    <option value="">--</option>
+                                    <option>Male</option>
+                                    <option>Female</option>
+                                    <option>Other</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Clinical section -->
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2 mt-4">
+                        <span class="badge bg-primary rounded-circle me-1">2</span> Clinical Information
+                    </h6>
+                    <div class="mb-3">
+                        <label asp-for="ChiefComplaint" class="form-label fw-semibold"></label>
+                        <input asp-for="ChiefComplaint" class="form-control" placeholder="e.g. Chest pain, Difficulty breathing" />
+                        <span asp-validation-for="ChiefComplaint" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="Symptoms" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Symptoms" class="form-control" rows="3" placeholder="Detailed description of presenting symptoms..."></textarea>
+                        <span asp-validation-for="Symptoms" class="text-danger small"></span>
+                    </div>
+
+                    @if (isClinician)
+                    {
+                    <!-- Vitals section -->
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2 mt-4">
+                        <span class="badge bg-primary rounded-circle me-1">3</span> Vital Signs
+                    </h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-2">
+                            <label asp-for="TemperatureCelsius" class="form-label small fw-semibold">Temp (C)</label>
+                            <input asp-for="TemperatureCelsius" class="form-control form-control-sm vital" type="number" step="0.1" />
+                        </div>
+                        <div class="col-md-2">
+                            <label asp-for="PulseRate" class="form-label small fw-semibold">Pulse (bpm)</label>
+                            <input asp-for="PulseRate" class="form-control form-control-sm vital" type="number" />
+                        </div>
+                        <div class="col-md-2">
+                            <label asp-for="BloodPressureSystolic" class="form-label small fw-semibold">Sys BP</label>
+                            <input asp-for="BloodPressureSystolic" class="form-control form-control-sm vital" type="number" />
+                        </div>
+                        <div class="col-md-2">
+                            <label asp-for="BloodPressureDiastolic" class="form-label small fw-semibold">Dia BP</label>
+                            <input asp-for="BloodPressureDiastolic" class="form-control form-control-sm vital" type="number" />
+                        </div>
+                        <div class="col-md-2">
+                            <label asp-for="RespiratoryRate" class="form-label small fw-semibold">Resp Rate</label>
+                            <input asp-for="RespiratoryRate" class="form-control form-control-sm vital" type="number" />
+                        </div>
+                        <div class="col-md-2">
+                            <label asp-for="OxygenSaturation" class="form-label small fw-semibold">SpO2 (%)</label>
+                            <input asp-for="OxygenSaturation" class="form-control form-control-sm vital" type="number" />
+                        </div>
+                    </div>
+
+                    <!-- Priority suggestion -->
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2 mt-4">
+                        <span class="badge bg-primary rounded-circle me-1">4</span> Priority Assignment
+                    </h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <div class="alert alert-light border small py-2" id="suggestionBox">
+                                Enter vital signs to see the suggested priority.
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="AssignedPriority" class="form-label fw-semibold">Assigned Priority</label>
+                            <select asp-for="AssignedPriority" class="form-select" id="prioritySelect">
+                                @foreach (var p in Enum.GetValues(typeof(ClinicAppointmentSystem.ViewModels.Triage.TriagePriority_ViewModel)))
+                                {
+                                    <option value="@((int)p)">@p</option>
+                                }
+                            </select>
+                            <span asp-validation-for="AssignedPriority" class="text-danger small"></span>
+                        </div>
+                    </div>
+                    <div class="mb-3" id="overrideReasonField" style="display:none">
+                        <label asp-for="OverrideReason" class="form-label fw-semibold"></label>
+                        <input asp-for="OverrideReason" class="form-control"
+                               placeholder="Explain why you are overriding the suggested priority (required)" />
+                        <span asp-validation-for="OverrideReason" class="text-danger small"></span>
+                    </div>
+
+                    }
+                    else
+                    {
+                    <!-- Front desk: no clinical measurements or classification. Escalate-only red flag. -->
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2 mt-4">
+                        <span class="badge bg-primary rounded-circle me-1">3</span> Emergency Alert
+                    </h6>
+                    <div class="alert alert-light border small py-2">
+                        Vital signs and the triage priority are recorded by the triage nurse or doctor after assessment.
+                        If the patient looks seriously unwell (e.g. not breathing normally, unconscious, heavy bleeding, chest pain),
+                        raise the alert below so a clinician is notified immediately.
+                    </div>
+                    <div class="form-check mb-2">
+                        <input asp-for="FrontDeskRedFlag" class="form-check-input" id="redFlagToggle" />
+                        <label asp-for="FrontDeskRedFlag" class="form-check-label fw-semibold text-danger"></label>
+                    </div>
+                    <div class="mb-3" id="redFlagReasonField" style="display:none">
+                        <label asp-for="OverrideReason" class="form-label fw-semibold">What did you observe?</label>
+                        <input asp-for="OverrideReason" class="form-control" placeholder="Short description of what makes this look like an emergency (required)" />
+                        <span asp-validation-for="OverrideReason" class="text-danger small"></span>
+                    </div>
+
+                    }
+
+                    <div class="mt-3 d-flex gap-2">
+                        <button type="submit" class="btn btn-danger px-4 fw-semibold">
+                            <i class="bi bi-clipboard-check me-1"></i>Submit Triage Case
+                        </button>
+                        <a asp-action="Queue" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script>
+        // ── Walk-in toggle ──────────────────────────────────────────────────────
+        $('#walkInToggle').on('change', function () {
+            if (this.checked) {
+                $('#registeredPatient').hide();
+                $('#walkInFields').show();
+                $('#patientSearchBox').hide();
+                $('#duplicateWarning').addClass('d-none');
+            } else {
+                $('#registeredPatient').show();
+                $('#patientSearchBox').show();
+                $('#walkInFields').hide();
+            }
+        });
+
+        // ── AJAX patient search (Option A: improvement 4) ─────────────────────
+        var searchTimer;
+        $('#patientSearch').on('input', function () {
+            clearTimeout(searchTimer);
+            var q = $(this).val().trim();
+            if (q.length < 2) { $('#searchResults').empty().hide(); $('#selectedPatientInfo').addClass('d-none'); return; }
+            searchTimer = setTimeout(function () {
+                $.getJSON('@Url.Action("SearchPatients", "Triage")', { q: q }, function (results) {
+                    var $list = $('#searchResults').empty();
+                    if (!results.length) {
+                        $list.append('<li class="list-group-item list-group-item-action text-muted small disabled">No registered patients found</li>');
+                    } else {
+                        results.forEach(function (r) {
+                            var dob = r.dob ? ' | DOB: ' + escapeHtml(r.dob) : '';
+                            var bt  = r.bloodType ? ' | ' + escapeHtml(r.bloodType) : '';
+                            $('<li class="list-group-item list-group-item-action py-2" style="cursor:pointer">')
+                                .html(
+                                    '<i class="bi bi-person-circle me-1 text-primary"></i>' +
+                                    '<strong>' + escapeHtml(r.fullName) + '</strong>' +
+                                    '<span class="text-muted small"> (' + escapeHtml(r.email) + dob + bt + ')</span>'
+                                )
+                                .data('patient', r)
+                                .on('click', function () {
+                                    selectPatient($(this).data('patient'));
+                                    $list.hide();
+                                })
+                                .appendTo($list);
+                        });
+                    }
+                    $list.show();
+                });
+            }, 300);
+        });
+
+        // Populate the patient info panel and hidden field when a patient is selected
+        function selectPatient(r) {
+            $('#PatientProfileId').val(r.profileId);
+            $('#patientSearch').val(r.email);
+
+            var dob  = r.dob  ? escapeHtml(r.dob)  : '—';
+            var bt   = r.bloodType ? escapeHtml(r.bloodType) : '—';
+            var al   = r.allergies ? escapeHtml(r.allergies) : 'None known';
+            var cc   = r.chronicConditions ? escapeHtml(r.chronicConditions) : '—';
+            var ph   = r.phoneNumber ? escapeHtml(r.phoneNumber) : '—';
+
+            $('#selectedPatientInfo')
+                .removeClass('d-none')
+                .html(
+                    '<div class="d-flex justify-content-between align-items-start mb-2">' +
+                    '  <h6 class="mb-0 fw-bold">' +
+                    '    <i class="bi bi-person-check-fill me-1 text-success"></i>' + escapeHtml(r.fullName) +
+                    '  </h6>' +
+                    '  <button type="button" class="btn-close btn-sm" id="clearPatient" title="Clear selection"></button>' +
+                    '</div>' +
+                    '<div class="row g-1 small">' +
+                    '  <div class="col-sm-6"><span class="text-muted">Email:</span> ' + escapeHtml(r.email) + '</div>' +
+                    '  <div class="col-sm-6"><span class="text-muted">Phone:</span> ' + ph + '</div>' +
+                    '  <div class="col-sm-6"><span class="text-muted">Date of Birth:</span> ' + dob + '</div>' +
+                    '  <div class="col-sm-6"><span class="text-muted">Blood Type:</span> <strong>' + bt + '</strong></div>' +
+                    '  <div class="col-sm-6"><span class="text-muted">Allergies:</span> <span class="' + (r.allergies ? 'text-danger fw-semibold' : '') + '">' + al + '</span></div>' +
+                    '  <div class="col-sm-6"><span class="text-muted">Chronic Conditions:</span> ' + cc + '</div>' +
+                    '</div>'
+                );
+
+            $('#clearPatient').on('click', function () {
+                $('#PatientProfileId').val('');
+                $('#patientSearch').val('');
+                $('#selectedPatientInfo').addClass('d-none');
+            });
+        }
+
+        // Hide search results when clicking outside
+        $(document).on('click', function (e) {
+            if (!$(e.target).closest('#patientSearchBox').length)
+                $('#searchResults').hide();
+        });
+
+        // ── Walk-in duplicate warning (Option A: improvement 5) ───────────────
+        // When staff enters a walk-in name, search for possibly matching existing
+        // registered patients. If found, show a warning with a "Use registered
+        // patient instead" option. This prevents accidental duplicate records.
+        var walkInTimer;
+        $('#WalkInName').on('input', function () {
+            clearTimeout(walkInTimer);
+            var name = $(this).val().trim();
+            $('#duplicateWarning').addClass('d-none');
+            if (name.length < 3) return;
+            walkInTimer = setTimeout(function () {
+                $.getJSON('@Url.Action("SearchPatients", "Triage")', { q: name }, function (results) {
+                    if (!results.length) return;
+                    var $warning = $('#duplicateWarning').removeClass('d-none').empty();
+                    $warning.append(
+                        '<i class="bi bi-exclamation-triangle me-1"></i>' +
+                        '<strong>Possible existing patients found</strong> — ' +
+                        'check before creating a walk-in record to avoid duplicate entries:<br>'
+                    );
+                    results.forEach(function (r) {
+                        $('<a href="#" class="badge bg-primary text-decoration-none me-1 mt-1">')
+                            .text(r.fullName + ' (' + r.email + ')')
+                            .on('click', function (e) {
+                                e.preventDefault();
+                                // Switch to registered patient mode and pre-select this patient
+                                $('#walkInToggle').prop('checked', false).trigger('change');
+                                selectPatient(r);
+                                $('#duplicateWarning').addClass('d-none');
+                            })
+                            .appendTo($warning);
+                    });
+                });
+            }, 400);
+        });
+
+        // ── Live priority suggestion via AJAX ─────────────────────────────────
+        function updateSuggestion() {
+            var data = {
+                temp:      $('#TemperatureCelsius').val(),
+                pulse:     $('#PulseRate').val(),
+                systolic:  $('#BloodPressureSystolic').val(),
+                diastolic: $('#BloodPressureDiastolic').val(),
+                respRate:  $('#RespiratoryRate').val(),
+                spo2:      $('#OxygenSaturation').val()
+            };
+            $.getJSON('@Url.Action("SuggestPriority", "Triage")', data, function (result) {
+                window._suggestedPriority = result.priority;
+                var badgeClass = result.priority === 1 ? 'bg-danger' :
+                                 result.priority === 2 ? 'bg-warning text-dark' : 'bg-success';
+                $('#suggestionBox').html(
+                    '<strong>Suggested: </strong><span class="badge ' + badgeClass + '">' +
+                    result.name + '</span><br><span class="text-muted small">' +
+                    result.explanation + '</span>'
+                );
+                checkOverride();
+            });
+        }
+
+        function checkOverride() {
+            var assigned = parseInt($('#prioritySelect').val());
+            if (window._suggestedPriority && assigned !== window._suggestedPriority) {
+                $('#overrideReasonField').show();
+            } else {
+                $('#overrideReasonField').hide();
+            }
+        }
+
+        $('.vital').on('change keyup', updateSuggestion);
+        $('#redFlagToggle').on('change', function () { $('#redFlagReasonField').toggle(this.checked); }).trigger('change');
+        $('#prioritySelect').on('change', checkOverride);
+    </script>
+}

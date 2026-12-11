@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "Email Verified";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-success text-white py-3 text-center">
+                <h5 class="mb-0"><i class="bi bi-check-circle me-2"></i>Email Verified!</h5>
+            </div>
+            <div class="card-body p-4 text-center">
+                <i class="bi bi-check-circle text-success" style="font-size: 3rem;"></i>
+                <p class="mt-3 mb-1">Your email address has been verified successfully.</p>
+                <p class="text-muted small mb-3">You can now log in to your patient account.</p>
+                <a asp-action="Login" class="btn btn-success px-4">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Log In
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

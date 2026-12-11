@@ -1,0 +1,272 @@
+@model ClinicAppointmentSystem.ViewModels.TriageNurse.TriageAssessmentViewModel
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "Triage Assessment";
+    var vitalHistory = ViewBag.VitalHistory as IList<TriageVitalReading> ?? new List<TriageVitalReading>();
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-clipboard2-pulse me-2"></i>Triage Assessment</h2>
+    <a asp-action="Index" class="btn btn-outline-secondary">
+        <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <!-- Assessment form -->
+        <div class="card mb-3">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">
+                    Case @Model.CaseNumber — @Model.PatientName
+                </h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="Assessment" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="All" class="alert alert-danger small py-2"></div>
+                    <input type="hidden" asp-for="CaseId" />
+                    <input type="hidden" asp-for="CaseNumber" />
+                    <input type="hidden" asp-for="PatientName" />
+
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label asp-for="ChiefComplaint" class="form-label fw-bold"></label>
+                            <input asp-for="ChiefComplaint" class="form-control" />
+                            <span asp-validation-for="ChiefComplaint" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label asp-for="Symptoms" class="form-label fw-bold"></label>
+                            <textarea asp-for="Symptoms" class="form-control" rows="3"></textarea>
+                            <span asp-validation-for="Symptoms" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <hr />
+                    <h6 class="text-muted mb-3">Vital Signs</h6>
+
+                    <div class="row mb-2">
+                        <div class="col-md-4">
+                            <label asp-for="TemperatureCelsius" class="form-label small">Temperature (°C)</label>
+                            <input asp-for="TemperatureCelsius" class="form-control" type="number" step="0.1" />
+                            <span asp-validation-for="TemperatureCelsius" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="PulseRate" class="form-label small">Pulse (bpm)</label>
+                            <input asp-for="PulseRate" class="form-control" type="number" />
+                            <span asp-validation-for="PulseRate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="RespiratoryRate" class="form-label small">Resp. Rate</label>
+                            <input asp-for="RespiratoryRate" class="form-control" type="number" />
+                            <span asp-validation-for="RespiratoryRate" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="BloodPressureSystolic" class="form-label small">BP Systolic (mmHg)</label>
+                            <input asp-for="BloodPressureSystolic" class="form-control" type="number" />
+                            <span asp-validation-for="BloodPressureSystolic" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="BloodPressureDiastolic" class="form-label small">BP Diastolic (mmHg)</label>
+                            <input asp-for="BloodPressureDiastolic" class="form-control" type="number" />
+                            <span asp-validation-for="BloodPressureDiastolic" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="OxygenSaturation" class="form-label small">SpO₂ (%)</label>
+                            <input asp-for="OxygenSaturation" class="form-control" type="number" />
+                            <span asp-validation-for="OxygenSaturation" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label asp-for="ClinicalObservations" class="form-label fw-bold">Clinical Observations</label>
+                            <textarea asp-for="ClinicalObservations" class="form-control" rows="3" placeholder="Free-text clinical observations..."></textarea>
+                        </div>
+                    </div>
+
+                    <hr />
+                    <h6 class="text-muted mb-3">Clinical Priority</h6>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted">Suggested Priority (auto)</label>
+                            <input value="@Model.SuggestedPriority" class="form-control" readonly />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="AssignedPriority" class="form-label small fw-bold">Assigned Priority</label>
+                            <select asp-for="AssignedPriority" class="form-select" asp-items="ViewBag.PriorityOptions"></select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Override?</label>
+                            <input value="@(Model.AssignedPriority != Model.SuggestedPriority ? "Yes" : "No")" class="form-control" readonly id="overrideDisplay" />
+                        </div>
+                    </div>
+
+                    <div class="row mb-3" id="overrideReasonRow" style="display:none;">
+                        <div class="col-md-12">
+                            <label asp-for="PriorityOverrideReason" class="form-label fw-bold text-danger">Override Reason (required)</label>
+                            <input asp-for="PriorityOverrideReason" class="form-control" />
+                            <span asp-validation-for="PriorityOverrideReason" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <hr />
+                    <h6 class="text-muted mb-3">Doctor Assignment</h6>
+
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <label class="form-label fw-bold">Assign to Doctor</label>
+                            <select asp-for="SelectedDoctorProfileId" class="form-select" id="doctorSelect">
+                                <option value="">— General queue (no specific doctor) —</option>
+                                @if (ViewBag.Doctors != null)
+                                {
+                                    var doctors = ViewBag.Doctors as List<ClinicAppointmentSystem.ViewModels.TriageNurse.DoctorOptionForNurse>;
+                                    var departments = doctors?.Select(d => d.DepartmentName).Distinct().OrderBy(d => d).ToList();
+                                    if (departments != null)
+                                    {
+                                        @foreach (var dept in departments)
+                                        {
+                                            <optgroup label="@dept">
+                                                @foreach (var doc in doctors!.Where(d => d.DepartmentName == dept))
+                                                {
+                                                    <option value="@doc.DoctorProfileId">@doc.FullName — @doc.Specialization</option>
+                                                }
+                                            </optgroup>
+                                        }
+                                    }
+                                }
+                            </select>
+                            <div class="form-text small">Select the doctor best suited for this patient's condition. If left blank, the case goes to the general doctor queue.</div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check-circle me-1"></i>Submit Assessment
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Reassessment form -->
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-arrow-repeat me-2"></i>Record Reassessment</h5>
+            </div>
+            <div class="card-body">
+                <form asp-action="AddReassessment" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="caseId" value="@Model.CaseId" />
+                    <div class="row mb-2">
+                        <div class="col-md-4">
+                            <label class="form-label small">Temperature (°C)</label>
+                            <input name="TemperatureCelsius" class="form-control" type="number" step="0.1" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Pulse (bpm)</label>
+                            <input name="PulseRate" class="form-control" type="number" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">Resp. Rate</label>
+                            <input name="RespiratoryRate" class="form-control" type="number" />
+                        </div>
+                    </div>
+                    <div class="row mb-2">
+                        <div class="col-md-4">
+                            <label class="form-label small">BP Systolic</label>
+                            <input name="BloodPressureSystolic" class="form-control" type="number" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">BP Diastolic</label>
+                            <input name="BloodPressureDiastolic" class="form-control" type="number" />
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small">SpO₂ (%)</label>
+                            <input name="OxygenSaturation" class="form-control" type="number" />
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">Observation Notes</label>
+                        <input name="ObservationNotes" class="form-control" />
+                    </div>
+                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i>Add Reading
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vital history sidebar -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-light">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Assessment History</h5>
+            </div>
+            <div class="card-body p-0">
+                @if (vitalHistory.Any())
+                {
+                    <table class="table table-sm table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Time</th>
+                                <th>Temp</th>
+                                <th>Pulse</th>
+                                <th>BP</th>
+                                <th>SpO₂</th>
+                                <th>By</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var v in vitalHistory)
+                            {
+                                <tr>
+                                    <td class="small">@v.RecordedAt.ToString("HH:mm")</td>
+                                    <td class="small">@v.TemperatureCelsius</td>
+                                    <td class="small">@v.PulseRate</td>
+                                    <td class="small">@v.BloodPressureSystolic/@v.BloodPressureDiastolic</td>
+                                    <td class="small">@v.OxygenSaturation</td>
+                                    <td class="small text-muted">@v.RecordedByName</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                else
+                {
+                    <p class="text-muted text-center py-3 mb-0">No readings yet.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            // Show override reason row when assigned != suggested
+            function checkOverride() {
+                var suggested = @((int)Model.SuggestedPriority);
+                var assigned = parseInt($('#AssignedPriority').val());
+                if (assigned !== suggested) {
+                    $('#overrideReasonRow').show();
+                    $('#overrideDisplay').val('Yes');
+                } else {
+                    $('#overrideReasonRow').hide();
+                    $('#overrideDisplay').val('No');
+                }
+            }
+            $('#AssignedPriority').on('change', checkOverride);
+            checkOverride();
+        });
+    </script>
+}

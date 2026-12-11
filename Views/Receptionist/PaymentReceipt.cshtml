@@ -1,0 +1,116 @@
+@model ClinicAppointmentSystem.Models.AppointmentPayment
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "Payment Receipt";
+    var appt    = Model.Appointment;
+    var patient = appt.Patient.User;
+    var doctor  = appt.Doctor.User;
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-md-7">
+        <div class="card shadow-sm border-0" id="receiptCard">
+            <div class="card-header bg-success text-white text-center py-4">
+                <i class="bi bi-receipt-cutoff display-5"></i>
+                <h4 class="mt-2 mb-0">Payment Receipt</h4>
+                <p class="small mb-0 opacity-75">FLIY Clinic</p>
+            </div>
+            <div class="card-body p-4">
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <p class="text-muted small mb-0">Receipt #</p>
+                        <p class="fw-bold">RCT-@Model.Id.ToString("D6")</p>
+                    </div>
+                    <div class="col-6 text-end">
+                        <p class="text-muted small mb-0">Date</p>
+                        <p class="fw-bold">@Model.RecordedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</p>
+                    </div>
+                </div>
+                <hr />
+                <dl class="row">
+                    <dt class="col-sm-4 text-muted">Patient</dt>
+                    <dd class="col-sm-8">@patient.FullName</dd>
+                    <dt class="col-sm-4 text-muted">Doctor</dt>
+                    <dd class="col-sm-8">Dr. @doctor.FullName</dd>
+                    <dt class="col-sm-4 text-muted">Service</dt>
+                    <dd class="col-sm-8">@appt.MedicalService.Name</dd>
+                    <dt class="col-sm-4 text-muted">Appointment</dt>
+                    <dd class="col-sm-8">
+                        @appt.DoctorSchedule.ScheduleDate.ToString("dd MMM yyyy") at
+                        @appt.StartTime.ToString("HH:mm")
+                        <span class="text-muted small">(Ref: @appt.AppointmentNumber)</span>
+                    </dd>
+                    <dt class="col-sm-4 text-muted">Payment Method</dt>
+                    <dd class="col-sm-8">@Model.PaymentMethod</dd>
+                    @if (Model.BankAccount != null)
+                    {
+                        <dt class="col-sm-4 text-muted">Bank</dt>
+                        <dd class="col-sm-8">@Model.BankAccount.BankName</dd>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.TransactionReference))
+                    {
+                        <dt class="col-sm-4 text-muted">Transaction Ref</dt>
+                        <dd class="col-sm-8 font-monospace">@Model.TransactionReference</dd>
+                    }
+                </dl>
+                <hr />
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        <tr>
+                            <td class="text-muted">Total Consultation Fee</td>
+                            <td class="text-end">ETB @Model.TotalFee.ToString("N2")</td>
+                        </tr>
+                        <tr>
+                            <td class="text-muted">Deposit Required (20%)</td>
+                            <td class="text-end">ETB @Model.DepositAmount.ToString("N2")</td>
+                        </tr>
+                        <tr class="fw-bold table-success">
+                            <td>Amount Paid</td>
+                            <td class="text-end">ETB @Model.AmountPaid.ToString("N2")</td>
+                        </tr>
+                        @if (Model.AmountPaid < Model.TotalFee)
+                        {
+                            <tr class="table-warning">
+                                <td>Remaining Balance</td>
+                                <td class="text-end">ETB @Model.RemainingAmount.ToString("N2")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <span class="small text-muted">
+                        @if (Model.IsDepositPaid && Model.AmountPaid < Model.TotalFee)
+                        {
+                            <text>Remaining balance due at appointment.</text>
+                        }
+                    </span>
+                    <span class="badge fs-6
+                        @(Model.Status == AppointmentPaymentStatus.Paid         ? "bg-success" :
+                          Model.Status == AppointmentPaymentStatus.DepositPaid  ? "bg-info text-dark" :
+                          Model.Status == AppointmentPaymentStatus.PartiallyPaid ? "bg-warning text-dark" :
+                          "bg-secondary")">
+                        @Model.Status
+                    </span>
+                </div>
+            </div>
+            <div class="card-footer bg-white text-center text-muted small py-3">
+                Thank you for choosing FLIY Clinic. Please keep this receipt for your records.
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 mt-3 d-print-none">
+            <button onclick="window.print()" class="btn btn-outline-primary">
+                <i class="bi bi-printer me-1"></i>Print Receipt
+            </button>
+            <a asp-action="Index" class="btn btn-outline-secondary">Back to Dashboard</a>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@media print {
+        .d-print-none { display: none !important; }
+        body { background: white; }
+        .card { border: 1px solid #dee2e6 !important; box-shadow: none !important; }
+    }
+</style>

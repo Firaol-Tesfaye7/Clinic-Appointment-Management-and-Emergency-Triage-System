@@ -1,0 +1,69 @@
+@model ClinicAppointmentSystem.ViewModels.Admin.DoctorServiceEditViewModel
+@{
+    ViewData["Title"] = "Assign Services";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0"><i class="bi bi-ui-checks me-2"></i>Assign Services — @Model.DoctorName</h5>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-muted small">
+                <strong>@Model.DoctorName</strong> (@Model.Specialization) — department:
+                <strong>@Model.DepartmentName</strong>. Only services of this department can be
+                assigned. Removing a service does <strong>not</strong> affect existing
+                appointments; it only blocks new bookings of that pair.
+                </p>
+
+                <form asp-action="EditDoctorServices" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.DoctorProfileId" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+                    @if (!Model.Options.Any())
+                    {
+                        <div class="alert alert-warning mb-3">
+                            No services exist in this department yet. Create services first
+                            (Admin → Services), then assign them here.
+                        </div>
+                    }
+
+                    <div class="list-group">
+                        @foreach (var opt in Model.Options)
+                        {
+                            <label class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <input class="form-check-input mt-0 me-2"
+                                           type="checkbox"
+                                           name="selectedServiceIds"
+                                           value="@opt.MedicalServiceId"
+                                           checked="@opt.IsAssigned"
+                                           id="svc-@opt.MedicalServiceId" />
+                                    <span class="fw-semibold">@opt.Name</span>
+                                    <span class="badge bg-light text-dark border ms-1">@opt.DurationMinutes min</span>
+                                    @if (!opt.IsActive)
+                                    {
+                                        <span class="badge bg-secondary ms-1" title="Inactive service — bookings are blocked regardless of assignment">inactive</span>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(opt.Description))
+                                    {
+                                        <div class="small text-muted ms-4">@opt.Description</div>
+                                    }
+                                </div>
+                            </label>
+                        }
+                    </div>
+
+                    <div class="d-flex gap-2 mt-4">
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                            <i class="bi bi-check-lg me-1"></i>Save Assignments
+                        </button>
+                        <a asp-action="DoctorServices" class="btn btn-outline-secondary">Back</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

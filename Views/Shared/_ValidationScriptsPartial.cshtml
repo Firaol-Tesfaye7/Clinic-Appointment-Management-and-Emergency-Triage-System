@@ -1,0 +1,19 @@
+﻿<script src="~/lib/jquery-validation/dist/jquery.validate.min.js"></script>
+<script src="~/lib/jquery-validation-unobtrusive/dist/jquery.validate.unobtrusive.min.js"></script>
+<script>
+    // .NET emits Unicode patterns like ^[\p{L}\p{M}...$, but JavaScript only
+    // understands \p{...} when the RegExp is compiled with the "u" flag.
+    // Without it the class degenerates to literal 'p', '{', 'L', 'M', ...
+    // and every normal name fails validation. Re-register the method so
+    // Unicode property escapes work.
+    if (window.jQuery && jQuery.validator) {
+        jQuery.validator.addMethod("regex", function (value, element, params) {
+            if (this.optional(element)) return true;
+            var exp;
+            try { exp = new RegExp(params, "u"); }
+            catch (e) { exp = new RegExp(params); }
+            var match = exp.exec(value);
+            return !!match && match.index === 0 && match[0].length === value.length;
+        }, "Invalid format.");
+    }
+</script>

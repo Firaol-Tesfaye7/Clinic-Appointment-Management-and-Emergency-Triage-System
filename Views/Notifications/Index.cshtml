@@ -1,0 +1,96 @@
+@model IList<ClinicAppointmentSystem.Models.Notification>
+@{
+    ViewData["Title"] = "Notifications";
+    int unread = Model.Count(n => !n.IsRead);
+}
+
+@section Scripts {
+    <script>
+        // When the notifications page is opened the user has seen all notifications,
+        // so reset the bell badge count to 0 and remove the red triage colouring.
+        $(function () {
+            $('#unreadBadge').hide();
+            $('#unreadCount').text('0');
+            $('#notificationBellIcon').removeClass('text-danger');
+        });
+    </script>
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-3">
+    <h4 class="fw-bold mb-0">
+        <i class="bi bi-bell me-2 text-primary"></i>Notifications
+        @if (unread > 0)
+        {
+            <span class="badge bg-danger">@unread unread</span>
+        }
+    </h4>
+    @if (unread > 0)
+    {
+        <form asp-action="MarkAllAsRead" method="post">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-check2-all me-1"></i>Mark All as Read
+            </button>
+        </form>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle me-1"></i>
+        You have no notifications yet.
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="list-group list-group-flush">
+            @foreach (var n in Model)
+            {
+                <div class="list-group-item @(n.IsRead ? "" : "list-group-item-info")">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div class="flex-grow-1">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <i class="bi @(n.Type switch {
+                                    ClinicAppointmentSystem.Models.NotificationType.Success => "bi-check-circle text-success",
+                                    ClinicAppointmentSystem.Models.NotificationType.Warning => "bi-exclamation-triangle text-warning",
+                                    ClinicAppointmentSystem.Models.NotificationType.Danger  => "bi-exclamation-circle text-danger",
+                                    _ => "bi-info-circle text-primary"
+                                })"></i>
+                                <h6 class="mb-0 fw-semibold">@n.Title</h6>
+                                @if (!n.IsRead)
+                                {
+                                    <span class="badge bg-danger" style="font-size:0.6rem">NEW</span>
+                                }
+                            </div>
+                            <p class="mb-1 text-muted small">@n.Message</p>
+                            <div class="text-muted" style="font-size:0.75rem">
+                                @n.CreatedAt.ToLocalTime().ToString("dd MMM yyyy, HH:mm")
+                            </div>
+                        </div>
+                        <div class="ms-2">
+                            @if (!n.IsRead)
+                            {
+                                <form asp-action="MarkAsRead" method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@n.Id" />
+                                    <button class="btn btn-sm btn-outline-secondary" title="Mark as read">
+                                        <i class="bi bi-check-lg"></i>
+                                    </button>
+                                </form>
+                            }
+                            @if (!string.IsNullOrEmpty(n.ActionUrl))
+                            {
+                                <a href="@n.ActionUrl" class="btn btn-sm btn-outline-primary ms-1"
+                                   title="Go to page">
+                                    <i class="bi bi-arrow-right"></i>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}

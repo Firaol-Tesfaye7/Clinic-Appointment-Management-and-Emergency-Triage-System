@@ -1,0 +1,117 @@
+@model ClinicAppointmentSystem.ViewModels.Account.EditProfileViewModel
+@{
+    ViewData["Title"] = "Edit My Profile";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0"><i class="bi bi-person-circle me-2"></i>Edit My Profile</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="EditProfile" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <h6 class="fw-semibold border-bottom pb-2 mb-3">Personal Information</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="FirstName" class="form-label fw-semibold">First Name</label>
+                            <input asp-for="FirstName" class="form-control" />
+                            <span asp-validation-for="FirstName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="MiddleName" class="form-label fw-semibold">Middle Name</label>
+                            <input asp-for="MiddleName" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="LastName" class="form-label fw-semibold">Last Name</label>
+                            <input asp-for="LastName" class="form-control" />
+                            <span asp-validation-for="LastName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DateOfBirth" class="form-label fw-semibold">Date of Birth</label>
+                            <input asp-for="DateOfBirth" class="form-control" type="date" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Gender" class="form-label fw-semibold">Gender</label>
+                            <select asp-for="Gender" class="form-select">
+                                <option value="">— Optional —</option>
+                                <option>Male</option><option>Female</option><option>Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="PhoneNumber" class="form-label fw-semibold">Phone</label>
+                            <input asp-for="PhoneNumber" class="form-control" type="tel" />
+                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Address" class="form-label fw-semibold">Address</label>
+                            <input asp-for="Address" class="form-control" />
+                        </div>
+                    </div>
+
+                    <h6 class="fw-semibold border-bottom pb-2 mb-3 mt-2">Emergency Contact</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="EmergencyContactName" class="form-label fw-semibold">Contact Person's Full Name</label>
+                            <input asp-for="EmergencyContactName" class="form-control" />
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="EmergencyContactRelationship" class="form-label fw-semibold">Relationship</label>
+                            <select asp-for="EmergencyContactRelationship" class="form-select">
+                                <option value="">—</option>
+                                <option>Parent</option>
+                                <option>Spouse</option>
+                                <option>Sibling</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="EmergencyContactPhone" class="form-label fw-semibold">Emergency Contact Phone</label>
+                            <input asp-for="EmergencyContactPhone" class="form-control" type="tel" />
+                        </div>
+                    </div>
+
+                    <h6 class="fw-semibold border-bottom pb-2 mb-3 mt-2">Medical Information</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="BloodType" class="form-label fw-semibold">Blood Group</label>
+                            <select asp-for="BloodType" class="form-select">
+                                <option value="">— Unknown —</option>
+                                @foreach (var bt in new[] {"A+","A-","B+","B-","AB+","AB-","O+","O-"})
+                                {
+                                    <option>@bt</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="Allergies" class="form-label fw-semibold">Known Allergies</label>
+                            <textarea asp-for="Allergies" class="form-control" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ChronicConditions" class="form-label fw-semibold">Existing Medical Conditions</label>
+                            <textarea asp-for="ChronicConditions" class="form-control" rows="2"
+                                      placeholder="e.g. Diabetes Type 2, Hypertension"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="CurrentMedications" class="form-label fw-semibold">Current Medications</label>
+                            <textarea asp-for="CurrentMedications" class="form-control" rows="2"
+                                      placeholder="e.g. Metformin, Lisinopril"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-circle me-1"></i>Save Changes
+                        </button>
+                        <a asp-controller="Patient" asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); } }

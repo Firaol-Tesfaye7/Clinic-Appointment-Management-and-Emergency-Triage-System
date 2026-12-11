@@ -1,0 +1,149 @@
+@model ClinicAppointmentSystem.ViewModels.TriageNurse.NurseDashboardViewModel
+@using ClinicAppointmentSystem.Models
+@using ClinicAppointmentSystem.ViewModels.TriageNurse
+
+@*
+    The complete refreshable body of the Triage Nurse dashboard: stats row,
+    "Assigned to You" list and "In Progress" list. Rendered inline by Index
+    and re-fetched via TriageNurse/DashboardPartial whenever a SignalR event
+    changes the nurse's caseload (new assignment, timeout, ...).
+*@
+
+<!-- Stats row -->
+<div class="row mb-3">
+    <div class="col-md-3">
+        <div class="card text-center sidebar-card">
+            <div class="card-body">
+                <h5 class="card-title text-primary">
+                    @Model.AssignedToMe.Count
+                    @if (Model.AssignedToMe.Any())
+                    {
+                        <span class="badge bg-danger ms-1">NEW</span>
+                    }
+                </h5>
+                <p class="card-text small text-muted">Awaiting Acceptance</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center sidebar-card">
+            <div class="card-body">
+                <h5 class="card-title text-info">@Model.InProgress.Count</h5>
+                <p class="card-text small text-muted">In Progress</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center sidebar-card">
+            <div class="card-body">
+                <h5 class="card-title text-warning">@Model.ActiveCaseCount</h5>
+                <p class="card-text small text-muted">Active Cases</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center sidebar-card">
+            <div class="card-body">
+                <h5 class="card-title text-secondary">@Model.MaxConcurrentCases</h5>
+                <p class="card-text small text-muted">Max Concurrent</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Assigned to me — awaiting acceptance -->
+@if (Model.AssignedToMe.Any())
+{
+    <div class="card mb-3 border-danger" id="assignedSection">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0">
+                <i class="bi bi-bell me-2"></i>Assigned to You — Awaiting Acceptance
+                <span class="badge bg-light text-danger ms-2">NEW</span>
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Case #</th>
+                        <th>Patient</th>
+                        <th>Chief Complaint</th>
+                        <th>Priority</th>
+                        <th>Waiting</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.AssignedToMe)
+                    {
+                        <tr class="table-danger">
+                            <td><strong>@c.CaseNumber</strong></td>
+                            <td>@c.PatientName</td>
+                            <td>@c.ChiefComplaint</td>
+                            <td><span class="badge @c.PriorityBadgeClass">@c.AssignedPriority</span></td>
+                            <td>@(DateTime.UtcNow - c.ArrivedAt > TimeSpan.FromDays(1) ? $"{(int)(DateTime.UtcNow - c.ArrivedAt).TotalDays}d" : (DateTime.UtcNow - c.ArrivedAt).TotalHours >= 1 ? $"{(int)(DateTime.UtcNow - c.ArrivedAt).TotalHours}h {(DateTime.UtcNow - c.ArrivedAt).Minutes}m" : $"{(int)(DateTime.UtcNow - c.ArrivedAt).TotalMinutes}m")</td>
+                            <td>
+                                <form asp-action="Accept" asp-controller="TriageNurse" method="post" class="d-inline">
+                                    <input type="hidden" name="caseId" value="@c.CaseId" />
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="bi bi-check-circle me-1"></i>Accept
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- In progress — currently assessing -->
+@if (Model.InProgress.Any())
+{
+    <div class="card mb-3">
+        <div class="card-header bg-light">
+            <h5 class="mb-0"><i class="bi bi-clipboard2-check me-2"></i>In Progress — Assessment</h5>
+        </div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Case #</th>
+                        <th>Patient</th>
+                        <th>Chief Complaint</th>
+                        <th>Priority</th>
+                        <th>Accepted</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.InProgress)
+                    {
+                        <tr>
+                            <td><strong>@c.CaseNumber</strong></td>
+                            <td>@c.PatientName</td>
+                            <td>@c.ChiefComplaint</td>
+                            <td><span class="badge @c.PriorityBadgeClass">@c.AssignedPriority</span></td>
+                            <td>@(c.NurseAcceptedAt?.ToString("HH:mm") ?? "-")</td>
+                            <td>
+                                <a asp-action="Assessment" asp-route-caseId="@c.CaseId" class="btn btn-sm btn-primary">
+                                    <i class="bi bi-pencil-square me-1"></i>Continue Assessment
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@if (!Model.AssignedToMe.Any() && !Model.InProgress.Any())
+{
+    <div class="text-center py-5">
+        <i class="bi bi-clipboard-check display-1 text-muted"></i>
+        <p class="text-muted mt-3">No active triage cases at this time.</p>
+    </div>
+}

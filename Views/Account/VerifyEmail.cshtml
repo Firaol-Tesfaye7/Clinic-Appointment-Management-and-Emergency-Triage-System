@@ -1,0 +1,105 @@
+@model ClinicAppointmentSystem.ViewModels.Account.VerifyEmailViewModel
+@{
+    ViewData["Title"] = "Verify Your Email";
+}
+
+<div class="row justify-content-center mt-5">
+    <div class="col-lg-5">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3 text-center">
+                <h5 class="mb-0"><i class="bi bi-envelope-check me-2"></i>Verify Your Email</h5>
+            </div>
+            <div class="card-body p-4">
+                <p class="text-center text-muted mb-3">
+                    We sent a 6-digit code to<br />
+                    <strong>@Model.Email</strong>
+                </p>
+
+                @if (ViewBag.DevCode != null)
+                {
+                    <div class="alert alert-info text-center">
+                        <i class="bi bi-info-circle me-1"></i>
+                        <strong>Development mode:</strong> your code is
+                        <span class="font-monospace fs-4 fw-bold">@ViewBag.DevCode</span>
+                    </div>
+                }
+
+                @if (TempData["Success"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show py-2 small">
+                        <i class="bi bi-check-circle me-1"></i> @TempData["Success"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if (TempData["Error"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show py-2 small">
+                        <i class="bi bi-exclamation-triangle me-1"></i> @TempData["Error"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                <form asp-action="VerifyEmail" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Email" />
+
+                    <div class="mb-3 text-center">
+                        <label asp-for="Code" class="form-label fw-semibold">Enter Your 6-Digit Code</label>
+                        <input asp-for="Code" class="form-control form-control-lg text-center font-monospace"
+                               maxlength="6" pattern="\d{6}"
+                               inputmode="numeric" autocomplete="one-time-code"
+                               placeholder="000000"
+                               style="letter-spacing: 0.3em; font-size: 1.5rem;"
+                               autofocus />
+                        <span asp-validation-for="Code" class="text-danger small d-block mt-1"></span>
+                    </div>
+
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <button type="submit" class="btn btn-primary w-100 mb-2">
+                        <i class="bi bi-check-circle me-1"></i>Verify
+                    </button>
+                </form>
+
+                <!-- Resend with countdown -->
+                <div class="text-center mt-3">
+                    <form asp-action="ResendCode" method="post" id="resendForm">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="email" value="@Model.Email" />
+                        <button type="submit" class="btn btn-link btn-sm text-decoration-none p-0"
+                                id="resendBtn" disabled>
+                            <i class="bi bi-arrow-repeat me-1"></i>
+                            <span id="resendText">Resend code</span>
+                        </button>
+                    </form>
+                    <p class="text-muted small mt-2">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Check your spam folder if you don't see the email.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // 60-second countdown before the Resend button becomes clickable.
+        (function () {
+            var btn = document.getElementById('resendBtn');
+            var txt = document.getElementById('resendText');
+            var remaining = 60;
+            var timer = setInterval(function () {
+                remaining--;
+                if (remaining <= 0) {
+                    clearInterval(timer);
+                    btn.disabled = false;
+                    txt.textContent = 'Resend code';
+                } else {
+                    btn.disabled = true;
+                    txt.textContent = 'Resend code (' + remaining + 's)';
+                }
+            }, 1000);
+        })();
+    </script>
+}

@@ -1,0 +1,130 @@
+@model ClinicAppointmentSystem.ViewModels.Admin.AuditLogListViewModel
+@{
+    ViewData["Title"] = "Audit Log";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-3">
+    <h4 class="fw-bold mb-0">
+        <i class="bi bi-list-columns-reverse me-2 text-primary"></i>Audit Log
+    </h4>
+    <span class="text-muted small">@Model.TotalCount entries</span>
+</div>
+
+<!-- Filters -->
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-3">
+        <label class="form-label small fw-semibold">Event Type</label>
+        <select name="actionFilter" class="form-select form-select-sm"
+                onchange="this.form.submit()">
+            <option value="">— All —</option>
+            @foreach (var action in Model.AvailableActions)
+            {
+                if (Model.ActionFilter == action)
+                {
+                    <option value="@action" selected>@action</option>
+                }
+                else
+                {
+                    <option value="@action">@action</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label small fw-semibold">User ID</label>
+        <input name="userIdFilter" value="@Model.UserIdFilter"
+               class="form-control form-control-sm"
+               placeholder="Filter by user ID"
+               onchange="this.form.submit()" />
+    </div>
+    <div class="col-md-2">
+        <label class="form-label small fw-semibold">From</label>
+        <input name="fromDate" type="date"
+               value="@(Model.FromDate?.ToString("yyyy-MM-dd"))"
+               class="form-control form-control-sm"
+               onchange="this.form.submit()" />
+    </div>
+    <div class="col-md-2">
+        <label class="form-label small fw-semibold">To</label>
+        <input name="toDate" type="date"
+               value="@(Model.ToDate?.ToString("yyyy-MM-dd"))"
+               class="form-control form-control-sm"
+               onchange="this.form.submit()" />
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+        <button type="submit" class="btn btn-sm btn-primary w-100">
+            <i class="bi bi-funnel me-1"></i>Filter
+        </button>
+    </div>
+</form>
+
+<!-- Log table -->
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:130px">Time</th>
+                    <th style="width:180px">Action</th>
+                    <th>Description</th>
+                    <th style="width:120px">Entity</th>
+                    <th style="width:150px">User</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var entry in Model.Items)
+                {
+                    <tr>
+                        <td class="small text-muted">
+                            @entry.CreatedAt.ToLocalTime().ToString("dd MMM HH:mm")
+                        </td>
+                        <td>
+                            <span class="badge bg-secondary">@entry.Action</span>
+                        </td>
+                        <td class="small">@entry.Description</td>
+                        <td class="small font-monospace">
+                            @entry.EntityName/@entry.EntityId
+                        </td>
+                        <td class="small">
+                            @(entry.User?.FullName ?? entry.UserId ?? "system")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Paging -->
+@if (Model.TotalPages > 1)
+{
+    <div class="d-flex justify-content-between align-items-center mt-3">
+        <div class="text-muted small">
+            Page @Model.PageNumber of @Model.TotalPages
+        </div>
+        <div class="d-flex gap-2">
+            @if (Model.HasPreviousPage)
+            {
+                <a asp-action="Index" asp-route-page="@(Model.PageNumber - 1)"
+                   asp-route-actionFilter="@Model.ActionFilter"
+                   asp-route-userIdFilter="@Model.UserIdFilter"
+                   asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+                   asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd")"
+                   class="btn btn-sm btn-outline-secondary">
+                    <i class="bi bi-chevron-left"></i> Previous
+                </a>
+            }
+            @if (Model.HasNextPage)
+            {
+                <a asp-action="Index" asp-route-page="@(Model.PageNumber + 1)"
+                   asp-route-actionFilter="@Model.ActionFilter"
+                   asp-route-userIdFilter="@Model.UserIdFilter"
+                   asp-route-fromDate="@Model.FromDate?.ToString("yyyy-MM-dd")"
+                   asp-route-toDate="@Model.ToDate?.ToString("yyyy-MM-dd")"
+                   class="btn btn-sm btn-outline-secondary">
+                    Next <i class="bi bi-chevron-right"></i>
+                </a>
+            }
+        </div>
+    </div>
+}

@@ -1,0 +1,11 @@
+@* Redirect stub — RecordPayment is now handled by RecordDeposit and RecordRemainingPayment *@
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Payment";
+}
+<div class="alert alert-info mt-3">
+    <i class="bi bi-info-circle me-1"></i>
+    Please use <strong>Record Deposit</strong> or <strong>Record Remaining Payment</strong>
+    from the appointment details page.
+</div>
+<a asp-action="PendingApprovals" class="btn btn-outline-secondary">Back to Approvals</a>

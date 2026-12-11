@@ -1,0 +1,254 @@
+@model ClinicAppointmentSystem.ViewModels.Scheduling.ScheduleDetailViewModel
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "Schedule Details";
+    var bookedIntervals = Model.Intervals.Where(i => i.Color == "red").ToList();
+    var totalBooked = bookedIntervals.Count;
+}
+
+<div class="mt-3 mb-2">
+    <a asp-action="Index" class="text-muted small">
+        <i class="bi bi-arrow-left me-1"></i>Back to Schedules
+    </a>
+</div>
+
+<!-- Approval status banner -->
+@if (Model.ApprovalStatus == ScheduleApprovalStatus.Pending)
+{
+    <div class="alert alert-warning d-flex align-items-center gap-2">
+        <i class="bi bi-hourglass-split fs-5"></i>
+        <div><strong>Pending —</strong> This schedule request is awaiting administrator approval.</div>
+    </div>
+}
+else if (Model.ApprovalStatus == ScheduleApprovalStatus.Declined)
+{
+    <div class="alert alert-danger d-flex align-items-center gap-2">
+        <i class="bi bi-x-circle fs-5"></i>
+        <div>
+            <strong>Declined —</strong> This schedule request was declined.
+            @if (!string.IsNullOrEmpty(Model.DeclineReason))
+            {
+                <span class="d-block small mt-1">Reason: @Model.DeclineReason</span>
+            }
+        </div>
+    </div>
+}
+else if (!Model.IsAvailable)
+{
+    <div class="alert alert-secondary d-flex align-items-center gap-2">
+        <i class="bi bi-slash-circle fs-5"></i>
+        <div><strong>Unavailable —</strong> This schedule has been marked unavailable.</div>
+    </div>
+}
+
+<div class="row g-3">
+    <!-- Left: schedule info -->
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-semibold py-3">
+                <i class="bi bi-calendar-day me-1 text-primary"></i>Schedule Information
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-5 text-muted small">Doctor</dt>
+                    <dd class="col-sm-7">@Model.DoctorName</dd>
+
+                    <dt class="col-sm-5 text-muted small">Specialization</dt>
+                    <dd class="col-sm-7">@Model.Specialization</dd>
+
+                    <dt class="col-sm-5 text-muted small">Date</dt>
+                    <dd class="col-sm-7">@Model.ScheduleDate.ToString("dddd, dd MMM yyyy")</dd>
+
+                    <dt class="col-sm-5 text-muted small">Hours</dt>
+                    <dd class="col-sm-7">@Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm")</dd>
+
+                    <dt class="col-sm-5 text-muted small">Slot Duration</dt>
+                    <dd class="col-sm-7">@Model.SlotDurationMinutes min</dd>
+
+                    @if (!string.IsNullOrEmpty(Model.Notes))
+                    {
+                        <dt class="col-sm-5 text-muted small">Notes</dt>
+                        <dd class="col-sm-7">@Model.Notes</dd>
+                    }
+
+                    <dt class="col-sm-5 text-muted small">Status</dt>
+                    <dd class="col-sm-7">
+                        @switch (Model.ApprovalStatus)
+                        {
+                            case ScheduleApprovalStatus.Pending:
+                                <span class="badge bg-warning text-dark">Pending</span>
+                                break;
+                            case ScheduleApprovalStatus.Approved:
+                            case ScheduleApprovalStatus.AutoApproved:
+                                <span class="badge bg-success">Approved</span>
+                                break;
+                            case ScheduleApprovalStatus.Declined:
+                                <span class="badge bg-danger">Declined</span>
+                                break;
+                        }
+                    </dd>
+                </dl>
+
+                @if (totalBooked > 0)
+                {
+                    <hr />
+                    <div class="d-flex justify-content-between small text-muted">
+                        <span>Booked: <strong class="text-danger">@totalBooked</strong></span>
+                    </div>
+                }
+
+                <!-- Actions -->
+                <div class="mt-3 d-flex flex-column gap-2">
+                    @if (Model.CanReview && Model.ApprovalStatus == ScheduleApprovalStatus.Pending)
+                    {
+                        <form asp-action="Approve" method="post" class="d-grid">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.ScheduleId" />
+                            <button type="submit" class="btn btn-success"
+                                    onclick="return confirm('Approve this schedule and generate time slots?')">
+                                <i class="bi bi-check-circle me-1"></i>Approve & Generate Slots
+                            </button>
+                        </form>
+                        <form asp-action="Decline" method="post" class="d-grid">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.ScheduleId" />
+                            <div class="input-group">
+                                <input type="text" name="declineReason" class="form-control form-control-sm"
+                                       placeholder="Reason for declining (required)" maxlength="500" required />
+                                <button type="submit" class="btn btn-outline-danger btn-sm"
+                                        onclick="return confirm('Decline this schedule request?')">
+                                    <i class="bi bi-x-circle"></i> Decline
+                                </button>
+                            </div>
+                        </form>
+                    }
+
+                    @if (Model.CanCancel && Model.ApprovalStatus == ScheduleApprovalStatus.Pending)
+                    {
+                        <form asp-action="CancelRequest" method="post" class="d-grid">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.ScheduleId" />
+                            <button type="submit" class="btn btn-outline-warning btn-sm"
+                                    onclick="return confirm('Cancel this schedule request?')">
+                                <i class="bi bi-x-circle me-1"></i>Cancel Request
+                            </button>
+                        </form>
+                    }
+
+                    @if (Model.IsAvailable && (Model.ApprovalStatus == ScheduleApprovalStatus.Approved || Model.ApprovalStatus == ScheduleApprovalStatus.AutoApproved) && (User.IsInRole("Admin") || User.IsInRole("Receptionist")))
+                    {
+                        <form asp-action="MarkUnavailable" method="post" class="d-grid">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.ScheduleId" />
+                            <button type="submit" class="btn btn-outline-secondary btn-sm"
+                                    onclick="return confirm('Mark this schedule as unavailable? Patients will be notified.')">
+                                <i class="bi bi-slash-circle me-1"></i>Mark Unavailable
+                            </button>
+                        </form>
+                    }
+
+                    @if (User.IsInRole("Admin") && (Model.ApprovalStatus == ScheduleApprovalStatus.Approved || Model.ApprovalStatus == ScheduleApprovalStatus.AutoApproved))
+                    {
+                        <form asp-action="Delete" method="post" class="d-grid">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@Model.ScheduleId" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm"
+                                    onclick="return confirm('Delete this schedule? This cannot be undone.')">
+                                <i class="bi bi-trash me-1"></i>Delete Schedule
+                            </button>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right: slot grid with colors -->
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white fw-semibold py-3 d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-grid-3x3-gap me-1 text-primary"></i>Time Slots</span>
+            </div>
+
+            @if (!Model.Intervals.Any())
+            {
+                <div class="card-body text-muted text-center py-4">
+                    @if (Model.ApprovalStatus == ScheduleApprovalStatus.Pending)
+                    {
+                        <i class="bi bi-hourglass-split fs-1 text-warning"></i>
+                        <p class="mt-2">Awaiting admin approval. The availability window will be open for booking once approved.</p>
+                    }
+                    else if (Model.ApprovalStatus == ScheduleApprovalStatus.Declined)
+                    {
+                        <i class="bi bi-x-circle fs-1 text-danger"></i>
+                        <p class="mt-2">This request was declined.</p>
+                    }
+                    else
+                    {
+                        <i class="bi bi-calendar-x fs-1 text-muted"></i>
+                        <p class="mt-2">No interval data available.</p>
+                    }
+                </div>
+            }
+            else
+            {
+                <!-- Legend -->
+                <div class="px-3 pt-2 d-flex gap-3 flex-wrap small">
+                    <span><span class="badge bg-success">●</span> Available (future)</span>
+                    <span><span class="badge bg-danger">●</span> Booked</span>
+                    <span><span class="badge bg-primary">●</span> Past (unused)</span>
+                    <span><span class="badge bg-secondary">●</span> Unavailable</span>
+                </div>
+
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2">
+                        @foreach (var iv in Model.Intervals)
+                        {
+                            var badgeClass = iv.Color switch
+                            {
+                                "green" => "bg-success",
+                                "red"   => "bg-danger",
+                                "blue"  => "bg-primary",
+                                _       => "bg-secondary"
+                            };
+                            var icon = iv.Color switch
+                            {
+                                "green" => "bi-check-circle-fill",
+                                "red"   => "bi-person-fill",
+                                "blue"  => "bi-clock-fill",
+                                _       => "bi-slash-circle-fill"
+                            };
+
+                            <div class="d-inline-block" style="min-width: 140px;">
+                                @if (iv.Color == "red" && iv.AppointmentId.HasValue && (User.IsInRole("Admin") || User.IsInRole("Receptionist")))
+                                {
+                                    <a asp-controller="Receptionist" asp-action="Details" asp-route-id="@iv.AppointmentId"
+                                       class="badge @badgeClass text-decoration-none p-2 d-flex flex-column align-items-center"
+                                       title="Ref: @iv.AppointmentNumber — Status: @iv.AppointmentStatus"
+                                       style="min-width: 120px;">
+                                        <i class="bi @icon me-1"></i>
+                                        <span class="fw-bold">@iv.StartTime.ToString("HH:mm")–@iv.EndTime.ToString("HH:mm")</span>
+                                        <span class="small opacity-75">@iv.Label</span>
+                                        @if (!string.IsNullOrEmpty(iv.PatientName) && User.IsInRole("Admin"))
+                                        {
+                                            <span class="small opacity-75">@iv.PatientName</span>
+                                        }
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="badge @badgeClass p-2 d-flex flex-column align-items-center"
+                                          style="min-width: 120px;">
+                                        <i class="bi @icon me-1"></i>
+                                        <span class="fw-bold">@iv.StartTime.ToString("HH:mm")–@iv.EndTime.ToString("HH:mm")</span>
+                                        <span class="small opacity-75">@iv.Label</span>
+                                    </span>
+                                }
+                            </div>
+                        }
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>

@@ -1,0 +1,122 @@
+@model IList<ClinicAppointmentSystem.ViewModels.Appointments.AppointmentListItemViewModel>
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "Daily Schedule";
+    var selected = (DateOnly)ViewBag.SelectedDate;
+    int? doctorId = ViewBag.DoctorId;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-3">
+    <h4 class="fw-bold mb-0"><i class="bi bi-calendar-day me-2 text-primary"></i>Daily Schedule</h4>
+</div>
+
+<form method="get" class="row g-2 mb-4 align-items-end">
+    <div class="col-md-4">
+        <label class="form-label fw-semibold small">Doctor</label>
+        <select name="doctorId" class="form-select" onchange="this.form.submit()">
+            <option value="">— All Doctors —</option>
+            @foreach (var item in (IEnumerable<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem>)ViewBag.DoctorList)
+            {
+                if (item.Value == doctorId?.ToString())
+                {
+                    <option value="@item.Value" selected>@item.Text</option>
+                }
+                else
+                {
+                    <option value="@item.Value">@item.Text</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="col-md-3">
+        <label class="form-label fw-semibold small">Date</label>
+        <input type="date" name="date" value="@selected.ToString("yyyy-MM-dd")"
+               class="form-control" onchange="this.form.submit()" />
+    </div>
+</form>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No appointments found for the selected filters.</div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="dailyScheduleTable">
+                <thead class="table-light">
+                    <tr>
+                        <th>Time</th><th>Patient</th><th>Doctor</th>
+                        <th>Service</th><th>Status</th><th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model.OrderBy(x => x.StartTime))
+                    {
+                        <tr id="row-@a.Id" class="@(a.Status == AppointmentStatus.CheckedIn ? "table-info" : "")">
+                            <td class="fw-semibold">@a.StartTime.ToString("HH:mm")</td>
+                            <td>@a.PatientName</td>
+                            <td>@a.DoctorName</td>
+                            <td>@a.ServiceName</td>
+                            <td>
+                                <span class="badge @a.StatusBadgeClass" id="badge-@a.Id">@a.Status</span>
+                            </td>
+                            <td class="d-flex gap-1">
+                                <a asp-action="Details" asp-route-id="@a.Id"
+                                   class="btn btn-sm btn-outline-primary">Details</a>
+                                @if (a.Status == AppointmentStatus.Pending ||
+                                     a.Status == AppointmentStatus.Confirmed)
+                                {
+                                    <button class="btn btn-sm btn-success btn-checkin" data-id="@a.Id">
+                                        <i class="bi bi-person-check me-1"></i>Check In
+                                    </button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@section Scripts {
+    <script>
+        // Quick check-in via AJAX — no full page reload
+        $(function () {
+            $('.btn-checkin').on('click', function (e) {
+                e.preventDefault();
+                var btn = $(this);
+                var id = btn.data('id');
+
+                // Get the anti-forgery token from the page
+                var token = $('input[name="__RequestVerificationToken"]').first().val();
+                if (!token) {
+                    // If no token on the page, we need to create one. Use the form approach.
+                    // For simplicity, fall back to a full POST form.
+                    alert('Anti-forgery token not found. Please use the Details page to check in.');
+                    return;
+                }
+
+                $.ajax({
+                    url: '@Url.Action("CheckInAjax", "Receptionist")',
+                    type: 'POST',
+                    data: { id: id, __RequestVerificationToken: token },
+                    success: function (result) {
+                        if (result.success) {
+                            // Update the row in place
+                            $('#badge-' + id).removeClass().addClass('badge bg-info text-dark').text('CheckedIn');
+                            $('#row-' + id).addClass('table-info');
+                            btn.remove(); // remove the check-in button
+                        } else {
+                            alert(result.error || 'Check-in failed.');
+                        }
+                    },
+                    error: function () {
+                        alert('Check-in failed. Please try again.');
+                    }
+                });
+            });
+        });
+    </script>
+}

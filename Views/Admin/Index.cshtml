@@ -1,0 +1,134 @@
+@model IList<ClinicAppointmentSystem.ViewModels.Appointments.AppointmentListItemViewModel>
+@{
+    ViewData["Title"] = "Admin Dashboard";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-3">
+    <div>
+        <h4 class="fw-bold mb-0"><i class="bi bi-shield-check me-2 text-primary"></i>Admin Dashboard</h4>
+        <p class="text-muted small mb-0">System overview</p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (ViewBag.PendingSchedules > 0)
+        {
+            <a asp-controller="Schedule" asp-action="Pending" class="btn btn-warning btn-sm position-relative">
+                <i class="bi bi-hourglass-split me-1"></i>Pending Requests
+                <span class="badge bg-danger rounded-pill ms-1">@ViewBag.PendingSchedules</span>
+            </a>
+        }
+        <a asp-controller="Schedule" asp-action="Create" class="btn btn-primary btn-sm">
+            <i class="bi bi-calendar-plus me-1"></i>New Schedule
+        </a>
+    </div>
+</div>
+
+<!-- Stat cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="fs-2 fw-bold text-primary">@ViewBag.TotalPatients</div>
+            <div class="text-muted small"><i class="bi bi-people me-1"></i>Patients</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="fs-2 fw-bold text-success">@ViewBag.TotalDoctors</div>
+            <div class="text-muted small"><i class="bi bi-stethoscope me-1"></i>Doctors</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="fs-2 fw-bold text-warning">@ViewBag.TotalAppointments</div>
+            <div class="text-muted small"><i class="bi bi-calendar-check me-1"></i>Appointments</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="card border-0 shadow-sm text-center py-3">
+            <div class="fs-2 fw-bold text-info">@ViewBag.TotalSchedules</div>
+            <div class="text-muted small"><i class="bi bi-calendar-week me-1"></i>Schedules</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick nav -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4 col-lg-2">
+        <a asp-action="Users"
+           class="card border-0 shadow-sm text-decoration-none text-dark h-100 p-3 d-flex flex-row align-items-center gap-3">
+            <i class="bi bi-people fs-3 text-primary"></i>
+            <div><div class="fw-semibold">Users</div><div class="small text-muted">Manage all accounts</div></div>
+        </a>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <a asp-action="Doctors"
+           class="card border-0 shadow-sm text-decoration-none text-dark h-100 p-3 d-flex flex-row align-items-center gap-3">
+            <i class="bi bi-stethoscope fs-3 text-success"></i>
+            <div><div class="fw-semibold">Doctors</div><div class="small text-muted">Create &amp; edit</div></div>
+        </a>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <a asp-action="Departments"
+           class="card border-0 shadow-sm text-decoration-none text-dark h-100 p-3 d-flex flex-row align-items-center gap-3">
+            <i class="bi bi-building fs-3 text-info"></i>
+            <div><div class="fw-semibold">Departments</div><div class="small text-muted">Manage departments</div></div>
+        </a>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <a asp-action="Services"
+           class="card border-0 shadow-sm text-decoration-none text-dark h-100 p-3 d-flex flex-row align-items-center gap-3">
+            <i class="bi bi-clipboard2-pulse fs-3 text-warning"></i>
+            <div><div class="fw-semibold">Services</div><div class="small text-muted">Medical services</div></div>
+        </a>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <a asp-action="Reports"
+           class="card border-0 shadow-sm text-decoration-none text-dark h-100 p-3 d-flex flex-row align-items-center gap-3">
+            <i class="bi bi-bar-chart-line fs-3 text-primary"></i>
+            <div><div class="fw-semibold">Reports</div><div class="small text-muted">Stats &amp; analytics</div></div>
+        </a>
+    </div>
+    <div class="col-md-4 col-lg-2">
+        <a asp-controller="Schedule" asp-action="Index"
+           class="card border-0 shadow-sm text-decoration-none text-dark h-100 p-3 d-flex flex-row align-items-center gap-3">
+            <i class="bi bi-calendar-week fs-3 text-secondary"></i>
+            <div><div class="fw-semibold">Schedules</div><div class="small text-muted">Working days</div></div>
+        </a>
+    </div>
+</div>
+
+<!-- Recent upcoming appointments -->
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white fw-semibold py-3">
+        <i class="bi bi-list-check me-1 text-primary"></i>Upcoming Appointments (next 10)
+    </div>
+    @if (!Model.Any())
+    {
+        <div class="card-body text-muted">No upcoming appointments.</div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Ref #</th><th>Date</th><th>Time</th>
+                        <th>Patient</th><th>Doctor</th><th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model)
+                    {
+                        <tr>
+                            <td class="font-monospace small">@a.AppointmentNumber</td>
+                            <td>@a.DateFormatted</td>
+                            <td>@a.TimeFormatted</td>
+                            <td>@a.PatientName</td>
+                            <td>@a.DoctorName</td>
+                            <td><span class="badge @a.StatusBadgeClass">@a.Status</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>

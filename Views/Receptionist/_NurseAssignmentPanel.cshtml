@@ -1,0 +1,127 @@
+@model ClinicAppointmentSystem.ViewModels.Receptionist.ReceptionistNurseAssignmentViewModel
+@using ClinicAppointmentSystem.Models
+
+<!-- Patients awaiting nurse assignment -->
+<div class="card" id="awaitingPanel">
+    <div class="card-header bg-light">
+        <h5 class="mb-0">
+            <i class="bi bi-people me-2"></i>Patients Awaiting Nurse Assignment
+            <span class="badge bg-info text-dark ms-2">@Model.AwaitingPatients.Count</span>
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.AwaitingPatients.Any())
+        {
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Case #</th>
+                        <th>Patient</th>
+                        <th>Complaint</th>
+                        <th>Arrived</th>
+                        <th>Assigned Nurse</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model.AwaitingPatients)
+                    {
+                        <tr id="case-@p.CaseId">
+                            <td><strong>@p.CaseNumber</strong></td>
+                            <td>@p.PatientName</td>
+                            <td>@p.ChiefComplaint</td>
+                            <td class="small">@p.ArrivedAt.ToString("HH:mm")</td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(p.AssignedNurseName))
+                                {
+                                    <span class="badge bg-info text-dark">@p.AssignedNurseName</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Unassigned</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <form asp-controller="Triage" asp-action="MarkLeftWithoutSeen"
+                                      method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@p.CaseId" />
+                                    <button class="btn btn-sm btn-outline-secondary"
+                                            title="Patient left before being seen — closes the case"
+                                            onclick="return confirm('Mark case @p.CaseNumber as left without being seen?')">
+                                        <i class="bi bi-box-arrow-right me-1"></i>Left
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="text-center py-4">
+                <i class="bi bi-check-circle display-5 text-success"></i>
+                <p class="text-muted mt-2">No patients awaiting nurse assignment.</p>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Available nurses -->
+<div class="card mt-3" id="nursePanel">
+    <div class="card-header bg-light">
+        <h5 class="mb-0">
+            <i class="bi bi-clipboard2-pulse me-2"></i>Triage Nurses
+            <span class="badge bg-secondary ms-2">@Model.AvailableNurses.Count</span>
+        </h5>
+    </div>
+    <div class="card-body p-0">
+        @if (Model.AvailableNurses.Any())
+        {
+            <table class="table table-sm table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Nurse</th>
+                        <th>Shift</th>
+                        <th>Availability</th>
+                        <th>Workload</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var n in Model.AvailableNurses)
+                    {
+                        <tr class="@(n.CanAssign ? "table-success" : "")" data-nurse-id="@n.NurseProfileId" data-nurse-name="@n.FullName" data-can-assign="@n.CanAssign.ToString().ToLower()">
+                            <td>
+                                <strong>@n.FullName</strong><br />
+                                <span class="small text-muted">@(n.Specialization ?? "General")</span>
+                            </td>
+                            <td class="small">
+                                @if (n.IsOnShift)
+                                {
+                                    <span class="text-success"><i class="bi bi-clock me-1"></i>Until @(n.ShiftEndTime?.ToString("HH:mm") ?? "-")</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">Off shift</span>
+                                }
+                            </td>
+                            <td><span class="badge @n.AvailabilityBadgeClass">@n.Availability</span></td>
+                            <td>
+                                <span class="@(n.ActiveCaseCount >= n.MaxConcurrentCases ? "text-danger fw-bold" : "")">
+                                    @n.ActiveCaseCount/@n.MaxConcurrentCases
+                                </span>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+        else
+        {
+            <div class="text-center py-4">
+                <p class="text-muted">No active triage nurses found.</p>
+            </div>
+        }
+    </div>
+</div>

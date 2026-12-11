@@ -1,0 +1,135 @@
+@model IList<ClinicAppointmentSystem.ViewModels.Triage.TriageQueueItemViewModel>
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "Triage Queue";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+    <div>
+        <h4 class="fw-bold mb-0">
+            <i class="bi bi-exclamation-triangle me-2 text-danger"></i>Triage Queue
+        </h4>
+        <p class="text-muted small mb-0">Priority suggestions are decision support only; classification is made by the responsible clinician.</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center">
+        <!-- Connection status indicator -->
+        <span id="connStatus" class="badge bg-secondary">
+            <i class="bi bi-wifi"></i> <span id="connText">Connecting...</span>
+        </span>
+        <a asp-action="Queue" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-clockwise me-1"></i>Refresh
+        </a>
+        @if (User.IsInRole("Receptionist") || User.IsInRole("Doctor"))
+        {
+            <a asp-action="Submit" class="btn btn-danger btn-sm">
+                <i class="bi bi-clipboard-plus me-1"></i>New Triage Case
+            </a>
+        }
+    </div>
+</div>
+
+<!-- Critical alert banner (auto-shown via SignalR) -->
+<div id="criticalAlert" class="alert alert-danger d-none" role="alert">
+    <i class="bi bi-exclamation-octagon me-1"></i>
+    <strong>CRITICAL case arrived!</strong> <span id="criticalMsg"></span>
+    <button type="button" class="btn-close" id="criticalDismiss" aria-label="Dismiss"></button>
+</div>
+
+<!-- Queue table container — refreshed by AJAX via SignalR -->
+<div id="queueContainer" class="card shadow-sm border-0">
+    <partial name="_QueueTable" model="Model" />
+</div>
+
+<p class="text-muted small mt-2">
+    <i class="bi bi-info-circle me-1"></i>
+    Queue ordered by priority (Critical first), then arrival time (oldest first).
+    Live updates via SignalR — no manual refresh needed.
+</p>
+
+@section Scripts {
+    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
+    <script>
+        $(function () {
+            // ── Connection status ──────────────────────────────────────────
+            var conn = new signalR.HubConnectionBuilder()
+                .withUrl('/clinicHub')
+                .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
+                .configureLogging(signalR.LogLevel.Information)
+                .build();
+
+            var $status = $('#connStatus');
+            var $text   = $('#connText');
+
+            function setStatus(state) {
+                $status.removeClass('bg-secondary bg-success bg-warning bg-danger');
+                if (state === 'connected') {
+                    $status.addClass('bg-success');
+                    $text.text('Connected');
+                } else if (state === 'reconnecting') {
+                    $status.addClass('bg-warning');
+                    $text.text('Reconnecting...');
+                } else {
+                    $status.addClass('bg-danger');
+                    $text.text('Disconnected');
+                }
+            }
+
+            // ── Refresh the queue table via AJAX ────────────────────────────
+            function refreshQueue() {
+                $.get('@Url.Action("QueuePartial", "Triage")', function (html) {
+                    $('#queueContainer').html(html);
+
+                    // Highlight newly arrived Critical rows for 5 seconds
+                    $('#queueContainer tr[data-is-critical="true"]').each(function () {
+                        var arrivedAt = $(this).data('case-id');
+                        var row = $(this);
+                        // Only highlight if this is a new row (not seen before)
+                        if (!window._seenCases) window._seenCases = new Set();
+                        if (!window._seenCases.has(arrivedAt)) {
+                            window._seenCases.add(arrivedAt);
+                            // Briefly animate: add pulse then remove
+                            row.addClass('table-danger');
+                            setTimeout(function () {
+                                row.removeClass('table-danger');
+                                // Re-add if it's still Critical
+                                if (row.data('is-critical')) row.addClass('table-danger');
+                            }, 5000);
+                        }
+                    });
+                });
+            }
+
+            // ── SignalR event: triageQueueChanged ────────────────────────────
+            conn.on('triageQueueChanged', function (data) {
+                refreshQueue();
+
+                // Show critical alert banner if a new Critical case arrived
+                if (data.isCritical) {
+                    $('#criticalAlert').removeClass('d-none');
+                    $('#criticalMsg').text('A new Critical priority triage case has been submitted. Case ID: ' + data.caseId);
+                }
+            });
+
+            // ── Critical alert dismiss ──────────────────────────────────────
+            $('#criticalDismiss').on('click', function () {
+                $('#criticalAlert').addClass('d-none');
+            });
+
+            // ── Connection lifecycle ────────────────────────────────────────
+            conn.onreconnecting(function () { setStatus('reconnecting'); });
+            conn.onreconnected(function () {
+                setStatus('connected');
+                refreshQueue(); // re-sync after reconnect
+            });
+            conn.onclose(function () { setStatus('disconnected'); });
+
+            // Start the connection
+            conn.start().then(function () {
+                setStatus('connected');
+            }).catch(function (err) {
+                setStatus('disconnected');
+                console.error('SignalR connection error:', err.toString());
+            });
+        });
+    </script>
+}

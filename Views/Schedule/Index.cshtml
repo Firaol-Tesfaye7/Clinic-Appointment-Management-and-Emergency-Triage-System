@@ -1,0 +1,112 @@
+@model IList<ClinicAppointmentSystem.Models.DoctorSchedule>
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "Doctor Schedules";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4 mt-3">
+    <h4 class="fw-bold mb-0">
+        <i class="bi bi-calendar-week me-2 text-primary"></i>Doctor Schedules
+    </h4>
+    @if (User.IsInRole("Admin"))
+    {
+        <a asp-action="Create" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-circle me-1"></i>New Schedule
+        </a>
+    }
+    else
+    {
+        <a asp-action="Request" class="btn btn-warning btn-sm">
+            <i class="bi bi-calendar-plus me-1"></i>Request Availability
+        </a>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No approved schedules found.</div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Doctor</th>
+                        <th>Department</th>
+                        <th>Date</th>
+                        <th>Hours</th>
+                        @if (User.IsInRole("Admin"))
+                        {
+                            <th>Status</th>
+                        }
+                        <th class="text-center">Booked</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        var apptCount = s.Appointments?.Count(a =>
+                            a.Status != AppointmentStatus.Cancelled &&
+                            a.Status != AppointmentStatus.NoShow) ?? 0;
+
+                        @* Admin sees Pending/Declined rows highlighted *@
+                        var rowClass = s.ApprovalStatus == ScheduleApprovalStatus.Pending
+                            ? "table-warning"
+                            : s.ApprovalStatus == ScheduleApprovalStatus.Declined
+                                ? "table-secondary"
+                                : "";
+
+                        <tr class="@rowClass">
+                            <td class="fw-semibold">Dr. @s.Doctor.User.FullName</td>
+                            <td class="small">@s.Doctor.Department.Name</td>
+                            <td>@s.ScheduleDate.ToString("ddd, dd MMM yyyy")</td>
+                            <td class="small text-muted">
+                                @s.StartTime.ToString("HH:mm") – @s.EndTime.ToString("HH:mm")
+                                @if (s.BufferMinutes > 0)
+                                {
+                                    <span class="text-muted"> (+@s.BufferMinutes min buffer)</span>
+                                }
+                            </td>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <td>
+                                    @switch (s.ApprovalStatus)
+                                    {
+                                        case ScheduleApprovalStatus.Pending:
+                                            <span class="badge bg-warning text-dark">
+                                                <i class="bi bi-hourglass-split me-1"></i>Pending
+                                            </span>
+                                            break;
+                                        case ScheduleApprovalStatus.Approved:
+                                        case ScheduleApprovalStatus.AutoApproved:
+                                            <span class="badge bg-success">
+                                                <i class="bi bi-check-circle me-1"></i>Approved
+                                            </span>
+                                            break;
+                                        case ScheduleApprovalStatus.Declined:
+                                            <span class="badge bg-secondary">
+                                                <i class="bi bi-x-circle me-1"></i>Declined
+                                            </span>
+                                            break;
+                                    }
+                                </td>
+                            }
+                            <td class="text-center">
+                                <span class="badge @(apptCount > 0 ? "bg-danger" : "bg-light text-dark border")">
+                                    @apptCount
+                                </span>
+                            </td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@s.Id"
+                                   class="btn btn-sm btn-outline-primary">Details</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

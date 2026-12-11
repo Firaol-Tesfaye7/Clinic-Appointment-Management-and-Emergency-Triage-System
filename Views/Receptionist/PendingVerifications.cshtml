@@ -1,0 +1,57 @@
+@model IList<ClinicAppointmentSystem.ViewModels.Appointments.AppointmentListItemViewModel>
+@{
+    ViewData["Title"] = "Pending Payment Verifications";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+    <h4 class="fw-bold mb-0">
+        <i class="bi bi-shield-check me-2 text-primary"></i>Online Payments Awaiting Verification
+    </h4>
+    <span class="badge bg-primary fs-6">@Model.Count pending</span>
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-success">
+        <i class="bi bi-check-circle me-1"></i>No online payments awaiting verification.
+    </div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Ref #</th>
+                        <th>Patient</th>
+                        <th>Doctor</th>
+                        <th>Date</th>
+                        <th>Fee</th>
+                        <th>Submitted</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model)
+                    {
+                        <tr>
+                            <td class="font-monospace small">@a.AppointmentNumber</td>
+                            <td>@a.PatientName</td>
+                            <td>@a.DoctorName</td>
+                            <td>@a.DateFormatted</td>
+                            <td>@(a.ConsultationFee.HasValue ? $"ETB {a.ConsultationFee:N2}" : "—")</td>
+                            <td class="small text-muted">@a.CreatedAt.ToLocalTime().ToString("dd MMM HH:mm")</td>
+                            <td>
+                                <a asp-action="VerifyPayment" asp-route-id="@a.Id"
+                                   class="btn btn-sm btn-primary">
+                                    <i class="bi bi-eye me-1"></i>Verify
+                                </a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

@@ -1,0 +1,66 @@
+@model ClinicAppointmentSystem.Models.BankAccount
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Add Bank Account" : "Edit Bank Account";
+    var formAction = Model.Id == 0 ? "CreateBankAccount" : "EditBankAccount";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0"><i class="bi bi-bank me-2"></i>@ViewData["Title"]</h5>
+            </div>
+            <div class="card-body p-4">
+                <div class="alert alert-warning small">
+                    <i class="bi bi-exclamation-triangle me-1"></i>
+                    Enter bank account details exactly as they appear on the official bank document.
+                    Never invent or modify account numbers.
+                </div>
+                <form asp-action="@formAction" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" asp-for="Id" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="BankName" class="form-label fw-semibold">Bank Name</label>
+                        <input asp-for="BankName" class="form-control"
+                               placeholder="e.g. Commercial Bank of Ethiopia" />
+                        <span asp-validation-for="BankName" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="AccountHolderName" class="form-label fw-semibold">Account Holder Name</label>
+                        <input asp-for="AccountHolderName" class="form-control"
+                               placeholder="Full legal name on the account" />
+                        <span asp-validation-for="AccountHolderName" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="AccountNumber" class="form-label fw-semibold">Account Number</label>
+                        <input asp-for="AccountNumber" class="form-control font-monospace"
+                               placeholder="Enter exact account number" />
+                        <span asp-validation-for="AccountNumber" class="text-danger small"></span>
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="BranchName" class="form-label fw-semibold">Branch (optional)</label>
+                        <input asp-for="BranchName" class="form-control"
+                               placeholder="e.g. Bole Branch" />
+                    </div>
+                    <div class="mb-3">
+                        <label asp-for="PaymentInstructions" class="form-label fw-semibold">
+                            Payment Instructions (optional)
+                        </label>
+                        <textarea asp-for="PaymentInstructions" class="form-control" rows="3"
+                                  placeholder="e.g. Transfer the exact amount. Include your appointment reference in the description."></textarea>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="bi bi-check-circle me-1"></i>Save
+                        </button>
+                        <a asp-action="BankAccounts" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); } }

@@ -1,0 +1,406 @@
+@model ClinicAppointmentSystem.ViewModels.Appointments.AppointmentDetailsViewModel
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "Appointment Details";
+}
+
+<div class="mt-3 mb-2">
+    <a asp-action="MyAppointments" class="text-muted small">
+        <i class="bi bi-arrow-left me-1"></i>Back to My Appointments
+    </a>
+</div>
+
+<div class="row">
+    <div class="col-lg-8">
+
+        <!-- ── Status + Reference ─────────────────────────────────────────── -->
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+                <h5 class="mb-0 fw-bold">
+                    <i class="bi bi-calendar-event me-2 text-primary"></i>@Model.AppointmentNumber
+                </h5>
+                <span class="badge fs-6
+                    @(Model.Status == AppointmentStatus.Pending   ? "bg-warning text-dark" :
+                      Model.Status == AppointmentStatus.Confirmed ? "bg-primary" :
+                      Model.Status == AppointmentStatus.CheckedIn ? "bg-info text-dark" :
+                      Model.Status == AppointmentStatus.Completed ? "bg-success" :
+                      Model.Status == AppointmentStatus.Cancelled ? "bg-secondary" :
+                      Model.Status == AppointmentStatus.Rejected  ? "bg-danger" : "bg-danger")">
+                    @Model.Status
+                </span>
+            </div>
+
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Doctor</dt>
+                    <dd class="col-sm-8">@Model.DoctorName</dd>
+
+                    <dt class="col-sm-4 text-muted">Service</dt>
+                    <dd class="col-sm-8">@Model.ServiceName</dd>
+
+                    <dt class="col-sm-4 text-muted">Date</dt>
+                    <dd class="col-sm-8">@Model.Date.ToString("dddd, dd MMMM yyyy")</dd>
+
+                    <dt class="col-sm-4 text-muted">Time</dt>
+                    <dd class="col-sm-8">@Model.StartTime.ToString("HH:mm") – @Model.EndTime.ToString("HH:mm")</dd>
+
+                    <dt class="col-sm-4 text-muted">Appointment Type</dt>
+                    <dd class="col-sm-8">
+                        @(Model.AppointmentType == AppointmentType.FollowUp ? "Follow-up" : "First Visit")
+                    </dd>
+
+                    @if (Model.ConsultationFee.HasValue)
+                    {
+                        <dt class="col-sm-4 text-muted">Consultation Fee</dt>
+                        <dd class="col-sm-8 fw-bold text-primary">ETB @Model.ConsultationFee.Value.ToString("N2")</dd>
+                    }
+
+                    @if (!string.IsNullOrEmpty(Model.RejectionReason))
+                    {
+                        <dt class="col-sm-4 text-muted">Rejection Reason</dt>
+                        <dd class="col-sm-8 text-danger">@Model.RejectionReason</dd>
+                    }
+
+                    <dt class="col-sm-4 text-muted">Reason for Visit</dt>
+                    <dd class="col-sm-8">@Model.ReasonForVisit</dd>
+
+                    @if (!string.IsNullOrEmpty(Model.Symptoms))
+                    {
+                        <dt class="col-sm-4 text-muted">Symptoms</dt>
+                        <dd class="col-sm-8">@Model.Symptoms</dd>
+                    }
+
+                    @if (Model.DurationOfSymptoms.HasValue)
+                    {
+                        <dt class="col-sm-4 text-muted">Duration of Symptoms</dt>
+                        <dd class="col-sm-8">
+                            @(Model.DurationOfSymptoms switch
+                            {
+                                SymptomDuration.Today           => "Today",
+                                SymptomDuration.TwoToThreeDays  => "2–3 days",
+                                SymptomDuration.OneWeek         => "1 week",
+                                SymptomDuration.MoreThanOneWeek => "More than 1 week",
+                                _                               => "—"
+                            })
+                        </dd>
+                    }
+
+                    <dt class="col-sm-4 text-muted">Previous Visit</dt>
+                    <dd class="col-sm-8">@(Model.PreviousVisit ? "Yes" : "No")</dd>
+
+                    @if (Model.CheckedInAt.HasValue)
+                    {
+                        <dt class="col-sm-4 text-muted">Checked In</dt>
+                        <dd class="col-sm-8">@Model.CheckedInAt.Value.ToLocalTime().ToString("HH:mm, dd MMM yyyy")</dd>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.DoctorNotes))
+                    {
+                        <dt class="col-sm-4 text-muted">Doctor Notes</dt>
+                        <dd class="col-sm-8">@Model.DoctorNotes</dd>
+                    }
+                    @if (!string.IsNullOrEmpty(Model.CancellationReason))
+                    {
+                        <dt class="col-sm-4 text-muted">Cancellation Reason</dt>
+                        <dd class="col-sm-8 text-danger">@Model.CancellationReason</dd>
+                    }
+                </dl>
+            </div>
+
+            @if (Model.Status == AppointmentStatus.Pending ||
+                 Model.Status == AppointmentStatus.Confirmed)            {
+                if (Model.WithinChangeCutoff)
+                {
+                    <div class="card-footer bg-white">
+                        <div class="alert alert-secondary mb-0 py-2 small">
+                            <i class="bi bi-lock-fill me-2"></i>
+                            <strong>Changes are no longer permitted</strong> — this appointment is
+                            within the 3-hour window before its start time, so rescheduling and
+                            cancellation are locked. You can still view the appointment details
+                            above. Please contact the clinic or the reception desk if you need assistance.
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="card-footer bg-white d-flex gap-2">
+                        <a asp-action="Reschedule" asp-route-id="@Model.Id" class="btn btn-warning btn-sm">
+                            <i class="bi bi-arrow-repeat me-1"></i>Reschedule
+                        </a>
+                        <button type="button" class="btn btn-outline-danger btn-sm"
+                                data-bs-toggle="modal" data-bs-target="#cancelModal">
+                            <i class="bi bi-x-circle me-1"></i>Cancel
+                        </button>
+                    </div>
+                }
+            }
+        </div>
+
+        <!-- ── Medical Information ───────────────────────────────────────── -->
+        @if (!string.IsNullOrEmpty(Model.MedicalConditions) ||
+             !string.IsNullOrEmpty(Model.CurrentMedications) ||
+             !string.IsNullOrEmpty(Model.AllergyNotes) ||
+             !string.IsNullOrEmpty(Model.AdditionalNotes))
+        {
+            <div class="card shadow-sm border-0 mb-3">
+                <div class="card-header bg-white py-2">
+                    <h6 class="mb-0 fw-semibold text-muted"><i class="bi bi-clipboard2-pulse me-1"></i>Medical Information</h6>
+                </div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        @if (!string.IsNullOrEmpty(Model.MedicalConditions))
+                        {
+                            <dt class="col-sm-4 text-muted">Medical Conditions</dt>
+                            <dd class="col-sm-8">@Model.MedicalConditions</dd>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.CurrentMedications))
+                        {
+                            <dt class="col-sm-4 text-muted">Current Medications</dt>
+                            <dd class="col-sm-8">@Model.CurrentMedications</dd>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.AllergyNotes))
+                        {
+                            <dt class="col-sm-4 text-muted">Allergies</dt>
+                            <dd class="col-sm-8">@Model.AllergyNotes</dd>
+                        }
+                        @if (!string.IsNullOrEmpty(Model.AdditionalNotes))
+                        {
+                            <dt class="col-sm-4 text-muted">Additional Notes</dt>
+                            <dd class="col-sm-8">@Model.AdditionalNotes</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+        }
+
+        @if (ViewBag.HasConsultation == true)
+        {
+            <div class="alert alert-light border d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-journal-medical me-2"></i>Your doctor's consultation summary is available.</span>
+                <a asp-action="Consultation" asp-route-id="@Model.Id" class="btn btn-primary btn-sm">View summary</a>
+            </div>
+        }
+
+        <!-- ── Payment Information & Online Evidence ─────────────────────── -->
+        @using ClinicAppointmentSystem.Models
+        @{
+            var pay = Model.Payment;
+        }
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-header bg-white py-2">
+                <h6 class="mb-0 fw-semibold text-muted">
+                    <i class="bi bi-credit-card me-1"></i>Payment Information
+                </h6>
+            </div>
+            <div class="card-body">
+                <dl class="row mb-0">
+                    <dt class="col-sm-4 text-muted">Payment Method</dt>
+                    <dd class="col-sm-8">
+                        @(Model.SelectedPaymentMethod == AppointmentPaymentMethod.Online
+                            ? "Online Bank Transfer (100%)"
+                            : "Cash (20% deposit at clinic + 80% on day)")
+                    </dd>
+                    @if (pay != null)
+                    {
+                        <dt class="col-sm-4 text-muted">Total Fee</dt>
+                        <dd class="col-sm-8 fw-bold text-primary">ETB @pay.TotalFee.ToString("N2")</dd>
+
+                        @if (Model.SelectedPaymentMethod == AppointmentPaymentMethod.Cash)
+                        {
+                            <dt class="col-sm-4 text-muted">Deposit (20%)</dt>
+                            <dd class="col-sm-8">ETB @pay.DepositAmount.ToString("N2")</dd>
+                            <dt class="col-sm-4 text-muted">Balance on Appointment Day</dt>
+                            <dd class="col-sm-8">ETB @((pay.TotalFee - pay.DepositAmount).ToString("N2"))</dd>
+                        }
+
+                        <dt class="col-sm-4 text-muted">Amount Paid</dt>
+                        <dd class="col-sm-8">ETB @pay.AmountPaid.ToString("N2")</dd>
+
+                        <dt class="col-sm-4 text-muted">Payment Status</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge
+                                @(pay.Status == AppointmentPaymentStatus.Paid           ? "bg-success" :
+                                  pay.Status == AppointmentPaymentStatus.DepositPaid    ? "bg-info text-dark" :
+                                  pay.Status == AppointmentPaymentStatus.PendingVerification ? "bg-primary" :
+                                  pay.Status == AppointmentPaymentStatus.Rejected       ? "bg-danger" :
+                                  "bg-warning text-dark")">
+                                @pay.Status
+                            </span>
+                        </dd>
+
+                        @if (pay.Status == AppointmentPaymentStatus.Rejected &&
+                             !string.IsNullOrEmpty(pay.VerificationNotes))
+                        {
+                            <dt class="col-sm-4 text-muted">Rejection Reason</dt>
+                            <dd class="col-sm-8 text-danger">@pay.VerificationNotes</dd>
+                        }
+                    }
+                    else if (Model.ConsultationFee.HasValue)
+                    {
+                        <dt class="col-sm-4 text-muted">Consultation Fee</dt>
+                        <dd class="col-sm-8 fw-bold text-primary">ETB @Model.ConsultationFee.Value.ToString("N2")</dd>
+                    }
+                </dl>
+            </div>
+        </div>
+
+        @* Payment evidence submission form — shown for both Cash (deposit receipt) and Online *@
+        @if (pay != null && Model.Status == AppointmentStatus.Pending)
+        {
+            @* Show for Online when Unpaid — patient needs to submit bank transfer evidence *@
+            @* Show for Cash when Unpaid — patient can submit their deposit receipt  *@
+            var needsEvidence = (Model.SelectedPaymentMethod == AppointmentPaymentMethod.Online
+                                    && pay.Status == AppointmentPaymentStatus.Unpaid)
+                              || (Model.SelectedPaymentMethod == AppointmentPaymentMethod.Cash
+                                    && pay.Status == AppointmentPaymentStatus.Unpaid);
+
+            var alreadySubmitted = pay.Status == AppointmentPaymentStatus.PendingVerification;
+            var wasRejected      = pay.Status == AppointmentPaymentStatus.Rejected;
+
+            if (needsEvidence || wasRejected)
+            {
+                <div class="card border-warning shadow-sm mb-3">
+                    <div class="card-header bg-warning bg-opacity-10 py-2">
+                        <h6 class="mb-0 fw-semibold">
+                            <i class="bi bi-bank me-1 text-primary"></i>
+                            @if (Model.SelectedPaymentMethod == AppointmentPaymentMethod.Online)
+                            {
+                                <text>Submit Online Payment Evidence</text>
+                            }
+                            else
+                            {
+                                <text>Submit Cash Deposit Receipt</text>
+                            }
+                        </h6>
+                    </div>
+                    <div class="card-body">
+                        @* Online: show bank account details *@
+                        @if (Model.SelectedPaymentMethod == AppointmentPaymentMethod.Online &&
+                             pay.BankAccount != null)
+                        {
+                            <div class="alert alert-info small mb-3 py-2">
+                                <strong>@pay.BankAccount.BankName</strong><br />
+                                Account Holder: <strong>@pay.BankAccount.AccountHolderName</strong><br />
+                                Account No: <strong class="font-monospace">@pay.BankAccount.AccountNumber</strong>
+                                @if (!string.IsNullOrEmpty(pay.BankAccount.BranchName))
+                                {
+                                    <text> — Branch: @pay.BankAccount.BranchName</text>
+                                }
+                                @if (!string.IsNullOrEmpty(pay.BankAccount.PaymentInstructions))
+                                {
+                                    <div class="text-muted mt-1">@pay.BankAccount.PaymentInstructions</div>
+                                }
+                            </div>
+                        }
+
+                        @* Instructions *@
+                        @if (Model.SelectedPaymentMethod == AppointmentPaymentMethod.Online)
+                        {
+                            <p class="small mb-3">
+                                Transfer exactly
+                                <strong class="text-success fs-5">ETB @pay.TotalFee.ToString("N2")</strong>
+                                to the bank above, then enter the transaction reference number and
+                                optionally upload a screenshot. The receptionist will verify the transfer
+                                before confirming your appointment.
+                            </p>
+                        }
+                        else
+                        {
+                            <p class="small mb-3">
+                                Pay the <strong class="text-primary">20% deposit (ETB @pay.DepositAmount.ToString("N2"))</strong>
+                                at the clinic reception desk, then enter the transaction / receipt reference
+                                and optionally upload a photo of your receipt below. The receptionist will
+                                confirm the deposit before approving your appointment.
+                            </p>
+                        }
+
+                        @* Rejection note *@
+                        @if (wasRejected && !string.IsNullOrEmpty(pay.VerificationNotes))
+                        {
+                            <div class="alert alert-danger small py-2 mb-3">
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                Previous submission was rejected: <strong>@pay.VerificationNotes</strong><br />
+                                Please resubmit with the correct information.
+                            </div>
+                        }
+
+                        <form asp-action="SubmitPaymentEvidence" asp-route-id="@Model.Id"
+                              method="post" enctype="multipart/form-data">
+                            @Html.AntiForgeryToken()
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Transaction / Receipt Reference Number
+                                    <span class="text-danger">*</span>
+                                </label>
+                                <input type="text" name="transactionReference"
+                                       class="form-control font-monospace"
+                                       placeholder="@(Model.SelectedPaymentMethod == AppointmentPaymentMethod.Online ? "e.g. TRX123456789" : "e.g. RCPT-20261106-001")"
+                                       required />
+                                <div class="form-text small">
+                                    @(Model.SelectedPaymentMethod == AppointmentPaymentMethod.Online
+                                        ? "The reference number shown on your bank transfer confirmation."
+                                        : "The receipt or reference number from the clinic cashier.")
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold">
+                                    Screenshot / Receipt Photo
+                                    <span class="text-muted small">(optional but recommended)</span>
+                                </label>
+                                <input type="file" name="evidenceFile" class="form-control"
+                                       accept="image/jpeg,image/png,image/gif,application/pdf" />
+                                <div class="form-text small">JPEG, PNG, GIF, or PDF — max 5 MB.</div>
+                            </div>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="bi bi-send me-1"></i>Submit for Verification
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            }
+
+            if (alreadySubmitted)
+            {
+                <div class="alert alert-primary mb-3">
+                    <i class="bi bi-hourglass-split me-2"></i>
+                    <strong>Awaiting Receptionist Verification</strong><br />
+                    <span class="small">
+                        Your payment evidence has been submitted (Ref: <code>@pay.TransactionReference</code>).
+                        The receptionist will verify your payment and confirm your appointment.
+                        You will be notified once verified.
+                    </span>
+                </div>
+            }
+        }
+
+    </div>
+</div>
+
+<!-- Cancel Confirmation Modal -->
+<div class="modal fade" id="cancelModal" tabindex="-1" aria-labelledby="cancelModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header border-0">
+                <h5 class="modal-title" id="cancelModalLabel">
+                    <i class="bi bi-exclamation-triangle text-warning me-2"></i>Cancel Appointment
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form asp-action="Cancel" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="id" value="@Model.Id" />
+                <div class="modal-body">
+                    <p>Are you sure you want to cancel <strong>@Model.AppointmentNumber</strong>?</p>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Reason (optional)</label>
+                        <textarea name="reason" class="form-control" rows="2"
+                                  placeholder="e.g. Schedule conflict, feeling better"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Keep It</button>
+                    <button type="submit" class="btn btn-danger">Yes, Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,566 @@
+@model ClinicAppointmentSystem.ViewModels.Appointments.BookAppointmentViewModel
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "Book Appointment";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-9">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0"><i class="bi bi-calendar-plus me-2"></i>Book an Appointment</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Book" method="post" id="bookingForm" enctype="multipart/form-data">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <input type="hidden" asp-for="PatientProfileId" />
+
+                    <!-- ── Patient Information (auto-retrieved, read-only) ──────────── -->
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2">
+                        <i class="bi bi-person-circle me-1 text-primary"></i>Your Information
+                    </h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-muted small">Full Name</label>
+                            <input value="@Model.PatientDisplayName" class="form-control-plaintext fw-semibold" readonly />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold text-muted small">Date of Birth</label>
+                            <input value="@(Model.PatientDateOfBirth?.ToString("dd MMM yyyy") ?? "—")" class="form-control-plaintext" readonly />
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold text-muted small">Gender</label>
+                            <input value="@(Model.PatientGender ?? "—")" class="form-control-plaintext" readonly />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-muted small">Phone Number</label>
+                            <input value="@(Model.PatientPhoneNumber ?? "—")" class="form-control-plaintext" readonly />
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold text-muted small">Patient ID</label>
+                            <input value="@(Model.PatientProfileId?.ToString() ?? "—")" class="form-control-plaintext" readonly />
+                        </div>
+                    </div>
+
+                    <!-- ── Appointment Information ──────────────────────────────────── -->
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2">
+                        <span class="badge bg-primary rounded-circle me-1">1</span> Appointment Information
+                    </h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="DepartmentId" class="form-label fw-semibold"></label>
+                            <select asp-for="DepartmentId" asp-items="Model.DepartmentList"
+                                    class="form-select" id="departmentSelect">
+                                <option value="">— Select department —</option>
+                            </select>
+                            <span asp-validation-for="DepartmentId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DoctorProfileId" class="form-label fw-semibold"></label>
+                            <select asp-for="DoctorProfileId" asp-items="Model.DoctorList"
+                                    class="form-select" id="doctorSelect">
+                                <option value="">— Select department first —</option>
+                            </select>
+                            <span asp-validation-for="DoctorProfileId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="MedicalServiceId" class="form-label fw-semibold"></label>
+                            <select asp-for="MedicalServiceId" asp-items="Model.ServiceList"
+                                    class="form-select" id="serviceSelect">
+                                <option value="">— Select —</option>
+                            </select>
+                            <span asp-validation-for="MedicalServiceId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="AppointmentDate" class="form-label fw-semibold"></label>
+                            <input asp-for="AppointmentDate" class="form-control" type="date"
+                                   id="dateInput" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="StartTime" class="form-label fw-semibold">
+                                Available Start Times
+                                <span id="slotsSpinner" class="spinner-border spinner-border-sm ms-1 d-none" role="status"></span>
+                            </label>
+                            <select asp-for="StartTime" class="form-select" id="startTimeSelect">
+                                <option value="">— Pick doctor, date & service —</option>
+                            </select>
+                            <span asp-validation-for="StartTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="AppointmentType" class="form-label fw-semibold"></label>
+                            <select asp-for="AppointmentType" class="form-select" id="appointmentTypeSelect">
+                                <option value="@((int)AppointmentType.FirstVisit)">First Visit</option>
+                                <option value="@((int)AppointmentType.FollowUp)">Follow-up</option>
+                            </select>
+                        </div>
+
+                        <!-- Consultation fee preview -->
+                        <div class="col-md-4" id="feePreviewCol" style="display:none;">
+                            <label class="form-label fw-semibold text-muted small">Estimated Consultation Fee</label>
+                            <div class="alert alert-info mb-0 py-2 px-3">
+                                <i class="bi bi-currency-exchange me-1"></i>
+                                <strong id="feePreviewText">—</strong>
+                                <div class="small text-muted">Fee confirmed at approval</div>
+                            </div>
+                        </div>
+
+                    <!-- ── Payment Method ─────────────────────────────────────── -->
+                    <div class="col-12 mt-2">
+                        <label asp-for="PaymentMethod" class="form-label fw-semibold">
+                            Payment Method
+                        </label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio"
+                                       name="PaymentMethod" id="payCash" value="0"
+                                       checked="@(Model.PaymentMethod == AppointmentPaymentMethod.Cash)" />
+                                <label class="form-check-label" for="payCash">
+                                    <i class="bi bi-cash me-1"></i>Cash (pay 20% deposit at clinic)
+                                </label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio"
+                                       name="PaymentMethod" id="payOnline" value="1"
+                                       checked="@(Model.PaymentMethod == AppointmentPaymentMethod.Online)" />
+                                <label class="form-check-label" for="payOnline">
+                                    <i class="bi bi-bank me-1"></i>Online Bank Transfer (100%)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cash info panel -->
+                    <div class="col-12" id="cashPanel">
+                        <div class="alert alert-info mb-0">
+                            <i class="bi bi-info-circle me-1"></i>
+                            <strong>Cash Payment:</strong> A <strong>20% deposit</strong> is required
+                            at the clinic before your appointment is confirmed. The remaining 80% is
+                            paid on the day of your appointment.
+                            <div id="cashBreakdown" class="mt-1 small d-none">
+                                Deposit: <strong id="depositAmt">—</strong> &nbsp;|&nbsp;
+                                Balance on day: <strong id="remainAmt">—</strong>
+                            </div>
+                        </div>
+                        <!-- Cash: deposit receipt required at booking time -->
+                        <div class="card border-warning bg-light mt-2 p-3">
+                            <p class="small text-muted mb-2">
+                                <i class="bi bi-cash me-1 text-warning"></i>
+                                Pay the <strong>20% deposit</strong> at the clinic cashier, then enter
+                                the receipt reference number below. This is required to proceed with
+                                your appointment request.
+                            </p>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">
+                                        Deposit Receipt Reference
+                                        <span class="text-danger">*</span>
+                                    </label>
+                                    <input type="text" asp-for="TransactionReference"
+                                           class="form-control font-monospace"
+                                           placeholder="e.g. RCPT-20261106-001"
+                                           id="cashRefInput" required />
+                                    <div class="form-text small">Enter the receipt number from the clinic cashier.</div>
+                                    <span asp-validation-for="TransactionReference" class="text-danger small"></span>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-semibold small">
+                                        Receipt Photo
+                                        <span class="text-muted fw-normal">(optional)</span>
+                                    </label>
+                                    <input type="file" asp-for="EvidenceFile" class="form-control"
+                                           accept="image/jpeg,image/png,image/gif,application/pdf"
+                                           id="cashFileInput" />
+                                    <div class="form-text small">JPEG, PNG, GIF or PDF — max 5 MB.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Online info panel -->
+                    <div class="col-12" id="onlinePanel" style="display:none;">
+                        <div class="alert alert-primary mb-0">
+                            <i class="bi bi-bank me-1"></i>
+                            <strong>Online Payment:</strong> Transfer the full consultation fee to one of
+                            the clinic's bank accounts below, then enter your transaction reference
+                            and upload a screenshot. The receptionist will verify the payment.
+                        </div>
+                        @if (Model.ActiveBankAccounts.Any())
+                        {
+                            <div class="mt-2">
+                                <label asp-for="BankAccountId" class="form-label fw-semibold">Select Bank</label>
+                                <select asp-for="BankAccountId" class="form-select" id="bankSelect">
+                                    <option value="">— Select a bank —</option>
+                                    @foreach (var b in Model.ActiveBankAccounts)
+                                    {
+                                        <option value="@b.Id">@b.BankName — @b.AccountHolderName</option>
+                                    }
+                                </select>
+                            </div>
+                            <div id="bankDetails" class="mt-2 card bg-light border-0" style="display:none;">
+                                <div class="card-body py-2 px-3 small">
+                                    <strong id="bdBankName"></strong><br />
+                                    Account Holder: <span id="bdHolder"></span><br />
+                                    Account No: <strong id="bdAccNo" class="font-monospace"></strong><br />
+                                    <span id="bdBranch"></span>
+                                    <div id="bdInstructions" class="text-muted mt-1"></div>
+                                </div>
+                            </div>
+
+                            <!-- Online payment evidence — required at booking -->
+                            <div class="card border-warning mt-2 p-3">
+                                <p class="small mb-2">
+                                    <i class="bi bi-send me-1 text-warning"></i>
+                                    After making the transfer, enter the transaction reference number below
+                                    and upload a screenshot. Your appointment will not be confirmed until
+                                    the receptionist verifies the payment.
+                                </p>
+                                <div class="row g-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small">
+                                            Transaction Reference Number
+                                            <span class="text-danger">*</span>
+                                        </label>
+                                        <input type="text" asp-for="TransactionReference"
+                                               class="form-control font-monospace"
+                                               placeholder="e.g. TRX123456789"
+                                               id="onlineRefInput" />
+                                        <span asp-validation-for="TransactionReference" class="text-danger small"></span>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label fw-semibold small">
+                                            Payment Screenshot
+                                            <span class="text-muted fw-normal">(optional but recommended)</span>
+                                        </label>
+                                        <input type="file" asp-for="EvidenceFile" class="form-control"
+                                               accept="image/jpeg,image/png,image/gif,application/pdf"
+                                               id="onlineFileInput" />
+                                        <div class="form-text small">JPEG, PNG, GIF or PDF — max 5 MB.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-warning mt-2 small">
+                                <i class="bi bi-exclamation-triangle me-1"></i>
+                                No bank accounts are currently configured. Please select Cash payment.
+                            </div>
+                        }
+                    </div>
+                        <div class="col-12">
+                            <label asp-for="ReasonForVisit" class="form-label fw-semibold"></label>
+                            <textarea asp-for="ReasonForVisit" class="form-control" rows="2"
+                                      placeholder="Briefly describe your reason for visiting..."></textarea>
+                            <span asp-validation-for="ReasonForVisit" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Symptoms" class="form-label fw-semibold"></label>
+                            <textarea asp-for="Symptoms" class="form-control" rows="2"
+                                      placeholder="Describe any symptoms you are experiencing..." id="symptomsInput"></textarea>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="DurationOfSymptoms" class="form-label fw-semibold"></label>
+                            <select asp-for="DurationOfSymptoms" class="form-select" id="durationSelect">
+                                <option value="">— None —</option>
+                                <option value="@((int)SymptomDuration.Today)">Today</option>
+                                <option value="@((int)SymptomDuration.TwoToThreeDays)">2–3 days</option>
+                                <option value="@((int)SymptomDuration.OneWeek)">1 week</option>
+                                <option value="@((int)SymptomDuration.MoreThanOneWeek)">More than 1 week</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="PreviousVisit" class="form-label fw-semibold"></label>
+                            <select asp-for="PreviousVisit" class="form-select" id="previousVisitSelect">
+                                <option value="false">No</option>
+                                <option value="true">Yes</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- ── Emergency Warning ──────────────────────────────────────── -->
+                    <div class="alert alert-danger d-none mb-3" id="emergencyWarning">
+                        <i class="bi bi-exclamation-octagon-fill me-2"></i>
+                        <strong>EMERGENCY WARNING:</strong> Based on your symptoms, you may need immediate emergency care.
+                        Please go to the nearest emergency department or call your local emergency number <strong>immediately</strong>
+                        rather than waiting for a routine appointment. Do not delay emergency care.
+                    </div>
+
+                    <!-- ── Medical Information ──────────────────────────────────────── -->
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2">
+                        <span class="badge bg-primary rounded-circle me-1">2</span> Medical Information <span class="text-muted fw-normal small">(optional)</span>
+                    </h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="MedicalConditions" class="form-label fw-semibold"></label>
+                            <textarea asp-for="MedicalConditions" class="form-control" rows="2"
+                                      placeholder="e.g. Diabetes, Hypertension"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="CurrentMedications" class="form-label fw-semibold"></label>
+                            <textarea asp-for="CurrentMedications" class="form-control" rows="2"
+                                      placeholder="e.g. Metformin, Lisinopril"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="AllergyNotes" class="form-label fw-semibold"></label>
+                            <textarea asp-for="AllergyNotes" class="form-control" rows="2"
+                                      placeholder="e.g. Penicillin, Latex"></textarea>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="AdditionalNotes" class="form-label fw-semibold"></label>
+                            <textarea asp-for="AdditionalNotes" class="form-control" rows="2"
+                                      placeholder="Any additional information for the doctor..."></textarea>
+                        </div>
+                    </div>
+
+                    <!-- ── Booking Summary ──────────────────────────────────────────── -->
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2">
+                        <span class="badge bg-primary rounded-circle me-1">3</span> Booking Summary
+                    </h6>
+                    <div class="card bg-light mb-3" id="bookingSummary">
+                        <div class="card-body">
+                            <table class="table table-sm mb-0">
+                                <tbody>
+                                    <tr>
+                                        <td class="text-muted" style="width:30%">Department</td>
+                                        <td><strong id="summaryDept">—</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Doctor</td>
+                                        <td><strong id="summaryDoctor">—</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Service</td>
+                                        <td><strong id="summaryService">—</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Duration</td>
+                                        <td><strong id="summaryDuration">—</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Date</td>
+                                        <td><strong id="summaryDate">—</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Time</td>
+                                        <td><strong id="summaryTime">—</strong></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-muted">Type</td>
+                                        <td><strong id="summaryType">First Visit</strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                            <i class="bi bi-check-circle me-1"></i>Confirm Booking
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script>
+        $(function () {
+            // ── Emergency symptom keywords ──────────────────────────────────────
+            var emergencyKeywords = [
+                'chest pain', 'difficulty breathing', 'shortness of breath',
+                'severe bleeding', 'unconscious', 'not breathing', 'stroke',
+                'severe burn', 'severe allergic reaction', 'anaphylaxis',
+                'suicidal', 'overdose', 'severe head injury', 'paralysis',
+                'severe abdominal pain', 'can\'t breathe'
+            ];
+
+            $('#symptomsInput').on('input', function () {
+                var text = $(this).val().toLowerCase();
+                var isEmergency = emergencyKeywords.some(function(kw) {
+                    return text.includes(kw);
+                });
+                $('#emergencyWarning').toggleClass('d-none', !isEmergency || !text);
+            });
+
+            // ── Department → Doctor cascade ──────────────────────────────────────
+            $('#departmentSelect').on('change', function () {
+                var deptId = $(this).val();
+                if (!deptId) return;
+
+                // Clear and reload doctor dropdown
+                $('#doctorSelect').empty().append('<option value="">Loading…</option>');
+                $.getJSON('@Url.Action("GetDoctorsByDepartment", "BookingLookup")', { departmentId: deptId }, function (doctors) {
+                    $('#doctorSelect').empty().append('<option value="">— Select a doctor —</option>');
+                    $.each(doctors, function (i, d) {
+                        $('#doctorSelect').append($('<option>').val(d.doctorProfileId).text(d.fullName));
+                    });
+                });
+
+                // Services depend on the DOCTOR, not just the department —
+                // reset them until a doctor is chosen.
+                $('#serviceSelect').empty().append('<option value="">— Select a doctor first —</option>');
+
+                updateSummary();
+            });
+
+            // ── Doctor → Service cascade (Doctor-Service Assignment) ─────────────
+            $('#doctorSelect').on('change', function () {
+                var doctorId = $(this).val();
+                if (!doctorId) {
+                    $('#serviceSelect').empty().append('<option value="">— Select a doctor first —</option>');
+                    return;
+                }
+                $('#serviceSelect').empty().append('<option value="">Loading…</option>');
+                $.getJSON('@Url.Action("GetServicesByDoctor", "BookingLookup")', { doctorId: doctorId }, function (services) {
+                    $('#serviceSelect').empty().append('<option value="">— Select a service —</option>');
+                    if (!services || services.length === 0) {
+                        $('#serviceSelect').append('<option disabled>No services assigned to this doctor yet</option>');
+                        return;
+                    }
+                    $.each(services, function (i, s) {
+                        $('#serviceSelect').append(
+                            $('<option>').val(s.serviceId).attr('data-duration', s.durationMinutes).text(s.label));
+                    });
+                }).fail(function () {
+                    $('#serviceSelect').empty().append('<option disabled>Error loading services</option>');
+                });
+            });
+
+            // ── Load available start times ───────────────────────────────────────
+            function loadStartTimes() {
+                var doctorId = $('#doctorSelect').val();
+                var date = $('#dateInput').val();
+                var serviceId = $('#serviceSelect').val();
+
+                if (!doctorId || !date || !serviceId) return;
+
+                var durOpt  = $('#serviceSelect option:selected').attr('data-duration');
+                var durText = durOpt ? durOpt : ($('#serviceSelect option:selected').text().match(/\((\d+) min/));
+                var duration = durOpt ? parseInt(durOpt) : (durText ? parseInt(durText[1]) : 30);
+
+                $('#slotsSpinner').removeClass('d-none');
+                $('#startTimeSelect').empty().append('<option value="">Loading…</option>');
+
+                $.getJSON('@Url.Action("GetAvailableSlots", "Patient")',
+                    { doctorId: doctorId, date: date, serviceDuration: duration },
+                    function (times) {
+                        $('#startTimeSelect').empty().append('<option value="">— Select a start time —</option>');
+                        if (!times || times.length === 0) {
+                            $('#startTimeSelect').append('<option disabled>No available times for this date</option>');
+                        } else {
+                            $.each(times, function (i, t) {
+                                $('#startTimeSelect').append(
+                                    $('<option>').val(t.startTime).attr('data-end', t.endTime).text(t.label)
+                                );
+                            });
+                        }
+                    }
+                ).fail(function () {
+                    $('#startTimeSelect').empty().append('<option disabled>Error loading times</option>');
+                }).always(function () {
+                    $('#slotsSpinner').addClass('d-none');
+                });
+            }
+
+            $('#doctorSelect, #dateInput, #serviceSelect').on('change', function () {
+                loadStartTimes();
+                updateSummary();
+                updateFeePreview();
+            });
+
+            // ── Consultation fee preview ─────────────────────────────────────────
+            function updateFeePreview() {
+                var doctorId = $('#doctorSelect').val();
+                var apptType = $('#appointmentTypeSelect').val();
+                var payMethod = $('input[name="PaymentMethod"]:checked').val() || '0';
+                if (!doctorId) { $('#feePreviewCol').hide(); return; }
+                $.getJSON('@Url.Action("GetFeePreview", "Patient")',
+                    { doctorProfileId: doctorId, appointmentType: apptType, paymentMethod: payMethod },
+                    function (data) {
+                        if (data.found) {
+                            $('#feePreviewText').text('ETB ' + parseFloat(data.fee).toFixed(2));
+                            var dep = parseFloat(data.deposit || 0);
+                            var rem = parseFloat(data.remaining || 0);
+                            if (payMethod === '0') {
+                                $('#depositAmt').text('ETB ' + dep.toFixed(2));
+                                $('#remainAmt').text('ETB ' + rem.toFixed(2));
+                                $('#cashBreakdown').removeClass('d-none');
+                            }
+                        } else {
+                            $('#feePreviewText').text('Not configured (set at approval)');
+                            $('#cashBreakdown').addClass('d-none');
+                        }
+                        $('#feePreviewCol').show();
+                    }).fail(function () { $('#feePreviewCol').hide(); });
+            }
+
+            // ── Payment method toggle ─────────────────────────────────────────────
+            // BUG FIX: both payment panels contain an input named TransactionReference.
+            // When both are enabled, the FIRST (hidden, empty) one is what the server
+            // binds — so a filled online reference was discarded with
+            // "reference number is required". Disabling the inactive panel's input
+            // removes it from the submitted form entirely.
+            function togglePaymentPanel() {
+                var isOnline = $('#payOnline').is(':checked');
+                $('#cashPanel').toggle(!isOnline);
+                $('#onlinePanel').toggle(isOnline);
+                $('#cashRefInput').prop('disabled', isOnline).prop('required', !isOnline);
+                $('#onlineRefInput').prop('disabled', !isOnline).prop('required', isOnline);
+                if (isOnline) { $('#cashRefInput').val(''); } else { $('#onlineRefInput').val(''); }
+                updateFeePreview();
+            }
+            $('input[name="PaymentMethod"]').on('change', togglePaymentPanel);
+            togglePaymentPanel();
+
+            // ── Bank details AJAX ─────────────────────────────────────────────────
+            $('#bankSelect').on('change', function () {
+                var bankId = $(this).val();
+                if (!bankId) { $('#bankDetails').hide(); return; }
+                $.getJSON('@Url.Action("GetBankAccountDetails", "Patient")',
+                    { bankAccountId: bankId },
+                    function (b) {
+                        $('#bdBankName').text(b.bankName);
+                        $('#bdHolder').text(b.accountHolderName);
+                        $('#bdAccNo').text(b.accountNumber);
+                        $('#bdBranch').text(b.branchName ? 'Branch: ' + b.branchName : '');
+                        $('#bdInstructions').text(b.paymentInstructions || '');
+                        $('#bankDetails').show();
+                    }).fail(function () { $('#bankDetails').hide(); });
+            });
+
+            // ── Booking summary update ───────────────────────────────────────────
+            function updateSummary() {                $('#summaryDept').text($('#departmentSelect option:selected').text() !== '— Select department —' ?
+                    $('#departmentSelect option:selected').text() : '—');
+                $('#summaryDoctor').text($('#doctorSelect option:selected').text() !== '— Select a doctor —' && $('#doctorSelect option:selected').text() !== '— Select department first —' ?
+                    $('#doctorSelect option:selected').text() : '—');
+                $('#summaryService').text($('#serviceSelect option:selected').text() !== '— Select —' && $('#serviceSelect option:selected').text() !== '' ?
+                    $('#serviceSelect option:selected').text() : '—');
+                var durOpt = $('#serviceSelect option:selected').attr('data-duration');
+                $('#summaryDuration').text(durOpt ? durOpt + ' minutes' : '—');
+                $('#summaryDate').text($('#dateInput').val() || '—');
+                var timeText = $('#startTimeSelect').val() ? $('#startTimeSelect option:selected').text() : '—';
+                $('#summaryTime').text(timeText);
+                $('#summaryType').text(parseInt($('#appointmentTypeSelect').val()) === 1 ? 'Follow-up' : 'First Visit');
+            }
+
+            $('#startTimeSelect, #appointmentTypeSelect').on('change', updateSummary);
+            updateSummary();
+
+            // SignalR booking group
+            try {
+                if ($('#doctorSelect').val()) {
+                    if (window.clinicHubConnection) {
+                        window.clinicHubConnection.invoke('JoinBookingGroup', parseInt($('#doctorSelect').val())).catch(function() {});
+                    }
+                }
+            } catch (e) { }
+        });
+    </script>
+}

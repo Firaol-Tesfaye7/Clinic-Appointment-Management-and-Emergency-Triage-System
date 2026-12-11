@@ -1,0 +1,110 @@
+@model ClinicAppointmentSystem.ViewModels.Admin.DoctorFormViewModel
+@{
+    var isCreate = Model.DoctorProfileId == null;
+    ViewData["Title"] = isCreate ? "New Doctor" : "Edit Doctor";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header @(isCreate ? "bg-success" : "bg-primary") text-white py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-stethoscope me-2"></i>@ViewData["Title"]
+                </h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="@(isCreate ? "CreateDoctor" : "EditDoctor")" method="post">
+                    @Html.AntiForgeryToken()
+                    @if (!isCreate)
+                    {
+                        <input type="hidden" asp-for="DoctorProfileId" />
+                        <input type="hidden" asp-for="UserId" />
+                    }
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <h6 class="fw-semibold border-bottom pb-2 mb-3">Account Details</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="FirstName" class="form-label fw-semibold">First Name</label>
+                            <input asp-for="FirstName" class="form-control" />
+                            <span asp-validation-for="FirstName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="LastName" class="form-label fw-semibold">Last Name</label>
+                            <input asp-for="LastName" class="form-control" />
+                            <span asp-validation-for="LastName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label fw-semibold">Email</label>
+                            @if (isCreate)
+                            {
+                                <input asp-for="Email" class="form-control" type="email" />
+                            }
+                            else
+                            {
+                                <input asp-for="Email" class="form-control" type="email" readonly />
+                            }
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label fw-semibold">
+                                Password @(isCreate ? "" : "(leave blank to keep current)")
+                            </label>
+                            <input asp-for="Password" class="form-control" type="password"
+                                   autocomplete="new-password" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DateOfBirth" class="form-label fw-semibold">Date of Birth</label>
+                            <input asp-for="DateOfBirth" class="form-control" type="date" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Gender" class="form-label fw-semibold">Gender</label>
+                            <select asp-for="Gender" class="form-select">
+                                <option value="">— Optional —</option>
+                                <option>Male</option><option>Female</option><option>Other</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <h6 class="fw-semibold border-bottom pb-2 mb-3 mt-2">Professional Details</h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="Specialization" class="form-label fw-semibold">Specialization</label>
+                            <input asp-for="Specialization" class="form-control" />
+                            <span asp-validation-for="Specialization" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="DepartmentId" class="form-label fw-semibold">Department</label>
+                            <select asp-for="DepartmentId" asp-items="Model.DepartmentList" class="form-select">
+                                <option value="">— Select —</option>
+                            </select>
+                            <span asp-validation-for="DepartmentId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="LicenseNumber" class="form-label fw-semibold">License #</label>
+                            <input asp-for="LicenseNumber" class="form-control" />
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="YearsOfExperience" class="form-label fw-semibold">Years of Experience</label>
+                            <input asp-for="YearsOfExperience" class="form-control" type="number" min="0" max="60" />
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Bio" class="form-label fw-semibold">Bio (optional)</label>
+                            <textarea asp-for="Bio" class="form-control" rows="2"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="submit" class="btn @(isCreate ? "btn-success" : "btn-primary") px-4">
+                            <i class="bi bi-check-circle me-1"></i>@(isCreate ? "Create Doctor" : "Save Changes")
+                        </button>
+                        <a asp-action="Doctors" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); } }

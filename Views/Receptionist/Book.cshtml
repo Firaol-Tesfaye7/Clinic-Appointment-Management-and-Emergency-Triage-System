@@ -1,0 +1,201 @@
+@model ClinicAppointmentSystem.ViewModels.Appointments.BookAppointmentViewModel
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "Book Appointment — Reception";
+}
+
+<div class="row justify-content-center mt-3">
+    <div class="col-lg-9">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0"><i class="bi bi-calendar-plus me-2"></i>Book Appointment on Behalf of Patient</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Book" method="post" id="bookingForm">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2">
+                        <span class="badge bg-primary rounded-circle me-1">1</span> Select Patient
+                    </h6>
+                    <div class="mb-3">
+                        <label asp-for="PatientUserId" class="form-label fw-semibold">Patient</label>
+                        <select asp-for="PatientUserId" asp-items="Model.PatientList" class="form-select">
+                            <option value="">— Select a patient —</option>
+                        </select>
+                        <span asp-validation-for="PatientUserId" class="text-danger small"></span>
+                    </div>
+
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2">
+                        <span class="badge bg-primary rounded-circle me-1">2</span> Department, Doctor &amp; Service
+                    </h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="DepartmentId" class="form-label fw-semibold">Department</label>
+                            <select asp-for="DepartmentId" asp-items="Model.DepartmentList"
+                                    class="form-select" id="departmentSelect">
+                                <option value="">— Select —</option>
+                            </select>
+                            <span asp-validation-for="DepartmentId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DoctorProfileId" class="form-label fw-semibold">Doctor</label>
+                            <select asp-for="DoctorProfileId" asp-items="Model.DoctorList"
+                                    class="form-select" id="doctorSelect">
+                                <option value="">— Select department first —</option>
+                            </select>
+                            <span asp-validation-for="DoctorProfileId" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="MedicalServiceId" class="form-label fw-semibold">Service</label>
+                            <select asp-for="MedicalServiceId" asp-items="Model.ServiceList"
+                                    class="form-select" id="serviceSelect">
+                                <option value="">— Select —</option>
+                            </select>
+                            <span asp-validation-for="MedicalServiceId" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2">
+                        <span class="badge bg-primary rounded-circle me-1">3</span> Date &amp; Time
+                    </h6>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label asp-for="AppointmentDate" class="form-label fw-semibold">Date</label>
+                            <input asp-for="AppointmentDate" class="form-control" type="date"
+                                   id="dateInput" min="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                            <span asp-validation-for="AppointmentDate" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-5">
+                            <label asp-for="StartTime" class="form-label fw-semibold">
+                                Available Start Times
+                                <span id="slotsSpinner" class="spinner-border spinner-border-sm ms-1 d-none"></span>
+                            </label>
+                            <select asp-for="StartTime" class="form-select" id="startTimeSelect">
+                                <option value="">— Pick doctor, service &amp; date —</option>
+                            </select>
+                            <span asp-validation-for="StartTime" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="AppointmentType" class="form-label fw-semibold">Type</label>
+                            <select asp-for="AppointmentType" class="form-select">
+                                <option value="@((int)AppointmentType.FirstVisit)">First Visit</option>
+                                <option value="@((int)AppointmentType.FollowUp)">Follow-up</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2">
+                        <span class="badge bg-primary rounded-circle me-1">4</span> Visit Details
+                    </h6>
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-8">
+                            <label asp-for="ReasonForVisit" class="form-label fw-semibold">Reason for Visit</label>
+                            <textarea asp-for="ReasonForVisit" class="form-control" rows="2"
+                                      placeholder="Chief complaint or reason described by patient…"></textarea>
+                            <span asp-validation-for="ReasonForVisit" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="PreviousVisit" class="form-label fw-semibold">Previous Visit</label>
+                            <select asp-for="PreviousVisit" class="form-select">
+                                <option value="false">No</option>
+                                <option value="true">Yes</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label asp-for="Symptoms" class="form-label fw-semibold">Symptoms</label>
+                            <textarea asp-for="Symptoms" class="form-control" rows="2"
+                                      placeholder="Symptoms reported by patient…"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                            <i class="bi bi-check-circle me-1"></i>Confirm Booking
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); }
+    <script>
+        $(function () {
+            // ── Department → Doctor cascade; Doctor → Service (assignment) ────
+            $('#departmentSelect').on('change', function () {
+                var deptId = $(this).val();
+                if (!deptId) return;
+
+                $('#doctorSelect').empty().append('<option value="">Loading…</option>');
+                $.getJSON('@Url.Action("GetDoctorsByDepartment", "BookingLookup")', { departmentId: deptId }, function (doctors) {
+                    $('#doctorSelect').empty().append('<option value="">— Select a doctor —</option>');
+                    $.each(doctors, function (i, d) {
+                        $('#doctorSelect').append($('<option>').val(d.doctorProfileId).text(d.fullName));
+                    });
+                });
+
+                // Services depend on the selected DOCTOR, not just the department.
+                $('#serviceSelect').empty().append('<option value="">— Select a doctor first —</option>');
+            });
+
+            // ── Doctor → Service cascade (Doctor-Service Assignment) ─────────────
+            $('#doctorSelect').on('change', function () {
+                var doctorId = $(this).val();
+                if (!doctorId) {
+                    $('#serviceSelect').empty().append('<option value="">— Select a doctor first —</option>');
+                    return;
+                }
+                $('#serviceSelect').empty().append('<option value="">Loading…</option>');
+                $.getJSON('@Url.Action("GetServicesByDoctor", "BookingLookup")', { doctorId: doctorId }, function (services) {
+                    $('#serviceSelect').empty().append('<option value="">— Select a service —</option>');
+                    if (!services || services.length === 0) {
+                        $('#serviceSelect').append('<option disabled>No services assigned to this doctor yet</option>');
+                        return;
+                    }
+                    $.each(services, function (i, s) {
+                        $('#serviceSelect').append(
+                            $('<option>').val(s.serviceId).attr('data-duration', s.durationMinutes).text(s.label));
+                    });
+                }).fail(function () {
+                    $('#serviceSelect').empty().append('<option disabled>Error loading services</option>');
+                });
+            });
+
+            // ── Available start times ────────────────────────────────────────────
+            function loadStartTimes() {
+                var doctorId = $('#doctorSelect').val();
+                var date = $('#dateInput').val();
+                var serviceId = $('#serviceSelect').val();
+                if (!doctorId || !date || !serviceId) return;
+
+                var durOpt  = $('#serviceSelect option:selected').attr('data-duration');
+                var duration = durOpt ? parseInt(durOpt) : 30;
+
+                $('#slotsSpinner').removeClass('d-none');
+                $('#startTimeSelect').empty().append('<option>Loading…</option>');
+
+                $.getJSON('@Url.Action("GetAvailableSlots", "Receptionist")',
+                    { doctorId: doctorId, date: date, serviceDuration: duration },
+                    function (times) {
+                        $('#startTimeSelect').empty().append('<option value="">— Select a start time —</option>');
+                        if (!times || !times.length) {
+                            $('#startTimeSelect').append('<option disabled>No available times</option>');
+                        } else {
+                            $.each(times, function (i, t) {
+                                $('#startTimeSelect').append(
+                                    $('<option>').val(t.startTime).attr('data-end', t.endTime).text(t.label)
+                                );
+                            });
+                        }
+                    }
+                ).always(function () { $('#slotsSpinner').addClass('d-none'); });
+            }
+
+            $('#doctorSelect, #dateInput, #serviceSelect').on('change', loadStartTimes);
+        });
+    </script>
+}

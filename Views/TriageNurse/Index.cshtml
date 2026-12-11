@@ -1,0 +1,268 @@
+@model ClinicAppointmentSystem.ViewModels.TriageNurse.NurseDashboardViewModel
+@using ClinicAppointmentSystem.Models
+@using ClinicAppointmentSystem.ViewModels.TriageNurse
+@{
+    ViewData["Title"] = "Triage Nurse Dashboard";
+    var remaining = Model.RemainingShiftDuration;
+    var remainingText = remaining.HasValue
+        ? (remaining.Value.TotalHours >= 1
+            ? $"{(int)remaining.Value.TotalHours}h {remaining.Value.Minutes}m"
+            : $"{(int)remaining.Value.TotalMinutes}m")
+        : "";
+    var isOverdue = remaining.HasValue && remaining.Value.TotalMinutes < 0;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2><i class="bi bi-clipboard2-pulse me-2"></i>Triage Nurse Dashboard</h2>
+
+    <!-- Red assignment indicator -->
+    @if (Model.AssignedToMe.Any())
+    {
+        <span class="badge bg-danger fs-6 animate-pulse">
+            <i class="bi bi-exclamation-circle me-1"></i>
+            <span class="badge bg-light text-danger rounded-pill me-1">NEW</span>
+            @Model.AssignedToMe.Count assignment(s) awaiting acceptance
+        </span>
+    }
+</div>
+
+<!-- ── Shift management panel ────────────────────────────────────────────────── -->
+<div class="card mb-3" id="shiftPanel">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Shift Status</h5>
+        @if (Model.IsOnShift)
+        {
+            <span class="badge bg-success">On Shift</span>
+        }
+        else
+        {
+            <span class="badge bg-secondary">Off Shift</span>
+        }
+    </div>
+    <div class="card-body">
+        @if (Model.IsOnShift)
+        {
+            <div class="row">
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <p class="text-muted small mb-1">Shift Start</p>
+                        <p class="fw-bold mb-0">@(Model.ActualStartTime?.ToString("HH:mm") ?? Model.ShiftStartTime?.ToString("HH:mm") ?? "-")</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <p class="text-muted small mb-1">Expected End</p>
+                        <p class="fw-bold mb-0">@(Model.ShiftEndTime?.ToString("HH:mm") ?? "-")</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <p class="text-muted small mb-1">Remaining</p>
+                        <p class="fw-bold mb-0 @(isOverdue ? "text-danger" : "")">@remainingText</p>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="text-center">
+                        <p class="text-muted small mb-1">Workload</p>
+                        <p class="fw-bold mb-0">@Model.ActiveCaseCount / @Model.MaxConcurrentCases</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-3">
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Status:</span>
+                        <span class="badge @(Model.MyAvailability == NurseAvailabilityStatus.Available ? "bg-success" : Model.MyAvailability == NurseAvailabilityStatus.Assigned ? "bg-primary" : Model.MyAvailability == NurseAvailabilityStatus.Busy ? "bg-warning text-dark" : "bg-secondary")">
+                            @Model.MyAvailability
+                        </span>
+                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#availabilityModal">
+                            <i class="bi bi-toggle-on me-1"></i>Change
+                        </button>
+                    </div>
+                </div>
+                <div class="col-md-6 text-end">
+                    <a asp-action="EndShift" class="btn btn-sm btn-outline-danger">
+                        <i class="bi bi-box-arrow-right me-1"></i>End Shift
+                    </a>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-3">
+                <i class="bi bi-clock display-4 text-muted"></i>
+                <p class="text-muted mt-2 mb-3">You are not currently on shift.</p>
+                <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#startShiftModal">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Start Shift
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Refreshable dashboard body (stats + case lists), re-fetched via AJAX -->
+<div id="nurseDashboardBody">
+    <partial name="_NurseDashboard" model="Model" />
+</div>
+
+<!-- Availability modal -->
+<div class="modal fade" id="availabilityModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="UpdateAvailability" asp-controller="TriageNurse" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title">Change Availability</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">Your availability determines whether the receptionist can assign new patients to you. You must have an active shift to be Available.</p>
+                    <div class="mb-3">
+                        <label class="form-label">New Status</label>
+                        <select name="NewStatus" class="form-select" asp-items="ViewBag.AvailabilityOptions"></select>
+                    </div>
+                    <div class="alert alert-warning small" id="unavailableWarning" style="display:none;">
+                        <i class="bi bi-exclamation-triangle me-1"></i>You cannot set yourself Unavailable while you have active cases.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Update</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Start shift modal -->
+<div class="modal fade" id="startShiftModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="StartShift" asp-controller="TriageNurse" method="post">
+                @Html.AntiForgeryToken()
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-box-arrow-in-right me-2"></i>Start Shift</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted small">Starting your shift makes you Available for patient assignments. The start time is recorded by the server.</p>
+                    <div class="mb-3">
+                        <label class="form-label">Expected End Time</label>
+                        <input type="datetime-local" class="form-control" id="shiftEndLocal" required />
+                        <input type="hidden" name="ExpectedEndTime" id="shiftEndTimeInput" />
+                        <div class="form-text small">Select when you expect your shift to end.</div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success"><i class="bi bi-check-circle me-1"></i>Start Shift</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            // ── Live refresh of the nurse's case lists ─────────────────────────
+            // Re-fetches the dashboard body (stats + assigned + in-progress) via
+            // TriageNurse/DashboardPartial whenever a SignalR event changes the
+            // nurse's caseload.
+            function loadDashboardBody() {
+                $.get('@Url.Action("DashboardPartial", "TriageNurse")', function (html) {
+                    $('#nurseDashboardBody').html(html);
+                });
+            }
+            window.refreshNurseDashboard = loadDashboardBody;
+
+            // Highlight unavailable warning
+            $('select[name="NewStatus"]').on('change', function () {
+                $('#unavailableWarning').toggle($(this).val() === '2'); // Unavailable = 2
+            });
+
+            // Default shift end time: 8 hours from now, rounded to the nearest hour
+            var now = new Date();
+            var defaultEnd = new Date(now.getTime() + 8 * 60 * 60 * 1000);
+            defaultEnd.setMinutes(0, 0, 0);
+            // datetime-local works in the user's LOCAL clock; shift back by the offset before formatting
+            var localIso = new Date(defaultEnd.getTime() - defaultEnd.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+            $('#shiftEndLocal').val(localIso);
+            // On submit send the true UTC instant (the server stores UTC)
+            $('#shiftEndLocal').closest('form').on('submit', function () {
+                var v = $('#shiftEndLocal').val();
+                $('#shiftEndTimeInput').val(v ? new Date(v).toISOString().slice(0, 19) : '');
+            });
+
+            // ── SignalR: red assignment notification ───────────────────────────────
+            if (window.clinicHubConnection) {
+                window.clinicHubConnection.on('nurseAssignmentReceived', function (data) {
+                    // Show a prominent red toast with NEW badge
+                    var toastId = 'toast-' + Date.now();
+                    var toastHtml =
+                        '<div id="' + toastId + '" class="toast" role="alert" data-bs-delay="30000">' +
+                        '  <div class="toast-header bg-danger text-white">' +
+                        '    <i class="bi bi-exclamation-circle me-2"></i>' +
+                        '    <span class="badge bg-light text-danger me-2">NEW</span>' +
+                        '    <strong class="me-auto">' + escapeHtml(data.title) + '</strong>' +
+                        '    <small>' + escapeHtml(data.assignedAt) + '</small>' +
+                        '    <button type="button" class="btn-close" data-bs-dismiss="toast"></button>' +
+                        '  </div>' +
+                        '  <div class="toast-body small">' + escapeHtml(data.message) +
+                        '    <div class="mt-2"><a href="/TriageNurse/Assessment/' + encodeURIComponent(data.id) + '" class="btn btn-sm btn-danger">View & Accept</a></div>' +
+                        '  </div>' +
+                        '</div>';
+                    $('#toastContainer').append(toastHtml);
+                    var toastEl = $('#' + toastId);
+                    var toast = new bootstrap.Toast(toastEl[0]);
+                    toast.show();
+                    toastEl.on('hidden.bs.toast', function () { toastEl.remove(); });
+
+                    // Update the bell badge
+                    var $badge = $('#unreadBadge');
+                    var current = parseInt($('#unreadCount').text()) || 0;
+                    $('#unreadCount').text(current + 1);
+                    $badge.show();
+
+                    // Refresh the assigned-cases list so the new case is visible
+                    // immediately (previously the list only updated on reload).
+                    loadDashboardBody();
+                });
+
+                // Any personal notification (e.g. a timed-out assessment taken
+                // back) may also change the nurse's lists — refresh too.
+                window.clinicHubConnection.on('receiveNotification', function () {
+                    loadDashboardBody();
+                });
+
+                // ── SignalR: shift events ───────────────────────────────────────────
+                window.clinicHubConnection.on('nurseShiftEnded', function (data) {
+                    // Show shift ended notification
+                    var toastId = 'toast-' + Date.now();
+                    var toastHtml =
+                        '<div id="' + toastId + '" class="toast" role="alert" data-bs-delay="10000">' +
+                        '  <div class="toast-header bg-info text-white">' +
+                        '    <i class="bi bi-clock me-2"></i>' +
+                        '    <strong class="me-auto">Shift Ended</strong>' +
+                        '    <button type="button" class="btn-close" data-bs-dismiss="toast"></button>' +
+                        '  </div>' +
+                        '  <div class="toast-body small">' +
+                        (data.unfinishedCount > 0
+                            ? 'Your shift has ended. ' + data.unfinishedCount + ' assignment(s) were handed over.'
+                            : 'Your shift has ended. All assignments were completed.') +
+                        '  </div>' +
+                        '</div>';
+                    $('#toastContainer').append(toastHtml);
+                    var toastEl = $('#' + toastId);
+                    var toast = new bootstrap.Toast(toastEl[0]);
+                    toast.show();
+                    toastEl.on('hidden.bs.toast', function () { toastEl.remove(); });
+
+                    // The shift change may have altered the case lists (handover) — refresh.
+                    loadDashboardBody();
+                });
+            }
+        });
+    </script>
+}

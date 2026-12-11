@@ -1,0 +1,149 @@
+@model ClinicAppointmentSystem.ViewModels.Account.RegisterViewModel
+@{
+    ViewData["Title"] = "Create Patient Account";
+    Layout = "_Layout";
+}
+
+<div class="row justify-content-center mt-4">
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-primary text-white py-3">
+                <h5 class="mb-0"><i class="bi bi-person-plus me-2"></i>New Patient Registration</h5>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Register" method="post">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small py-2"></div>
+
+                    <h6 class="text-muted fw-semibold mb-3 border-bottom pb-2">Personal Information</h6>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="FirstName" class="form-label fw-semibold"></label>
+                            <input asp-for="FirstName" class="form-control" placeholder="Abel" />
+                            <span asp-validation-for="FirstName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="MiddleName" class="form-label fw-semibold"></label>
+                            <input asp-for="MiddleName" class="form-control" placeholder="Tesfaye" />
+                            <span asp-validation-for="MiddleName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="LastName" class="form-label fw-semibold"></label>
+                            <input asp-for="LastName" class="form-control" placeholder="Tadesse" />
+                            <span asp-validation-for="LastName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="DateOfBirth" class="form-label fw-semibold"></label>
+                            <input asp-for="DateOfBirth" class="form-control" type="date" />
+                            <span asp-validation-for="DateOfBirth" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="Gender" class="form-label fw-semibold"></label>
+                            <select asp-for="Gender" class="form-select">
+                                <option value="">— Select —</option>
+                                <option>Male</option>
+                                <option>Female</option>
+                                <option>Other</option>
+                            </select>
+                            <span asp-validation-for="Gender" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-4">
+                            <label asp-for="PhoneNumber" class="form-label fw-semibold"></label>
+                            <input asp-for="PhoneNumber" class="form-control" type="tel" placeholder="+251 9..." />
+                            <span asp-validation-for="PhoneNumber" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Email" class="form-label fw-semibold"></label>
+                            <input asp-for="Email" class="form-control" placeholder="you@example.com" />
+                            <span asp-validation-for="Email" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="Address" class="form-label fw-semibold"></label>
+                            <input asp-for="Address" class="form-control" placeholder="Your home address" />
+                            <span asp-validation-for="Address" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <h6 class="text-muted fw-semibold mt-4 mb-3 border-bottom pb-2">Account Information</h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="Password" class="form-label fw-semibold"></label>
+                            <input asp-for="Password" class="form-control" placeholder="Min 8 chars, upper+lower+digit+symbol" />
+                            <span asp-validation-for="Password" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ConfirmPassword" class="form-label fw-semibold"></label>
+                            <input asp-for="ConfirmPassword" class="form-control" placeholder="Repeat password" />
+                            <span asp-validation-for="ConfirmPassword" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <h6 class="text-muted fw-semibold mt-4 mb-3 border-bottom pb-2">Emergency Contact Information</h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label asp-for="EmergencyContactName" class="form-label fw-semibold"></label>
+                            <input asp-for="EmergencyContactName" class="form-control" placeholder="Full name of contact person" />
+                            <span asp-validation-for="EmergencyContactName" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="EmergencyContactRelationship" class="form-label fw-semibold"></label>
+                            <select asp-for="EmergencyContactRelationship" class="form-select">
+                                <option value="">— Select —</option>
+                                <option>Parent</option>
+                                <option>Spouse</option>
+                                <option>Sibling</option>
+                                <option>Other</option>
+                            </select>
+                            <span asp-validation-for="EmergencyContactRelationship" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-3">
+                            <label asp-for="EmergencyContactPhone" class="form-label fw-semibold"></label>
+                            <input asp-for="EmergencyContactPhone" class="form-control" type="tel" placeholder="+251 9..." />
+                            <span asp-validation-for="EmergencyContactPhone" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <h6 class="text-muted fw-semibold mt-4 mb-3 border-bottom pb-2">Medical Information <span class="text-muted fw-normal small">(optional)</span></h6>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label asp-for="BloodType" class="form-label fw-semibold"></label>
+                            <select asp-for="BloodType" class="form-select">
+                                <option value="">— Unknown —</option>
+                                @foreach (var bt in new[]{"A+","A-","B+","B-","AB+","AB-","O+","O-"})
+                                {
+                                    <option>@bt</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-8">
+                            <label asp-for="Allergies" class="form-label fw-semibold"></label>
+                            <input asp-for="Allergies" class="form-control" placeholder="e.g. Penicillin, Latex" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="ChronicConditions" class="form-label fw-semibold"></label>
+                            <input asp-for="ChronicConditions" class="form-control" placeholder="e.g. Diabetes, Hypertension" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="CurrentMedications" class="form-label fw-semibold"></label>
+                            <input asp-for="CurrentMedications" class="form-control" placeholder="e.g. Metformin, Lisinopril" />
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                            <i class="bi bi-check-lg me-1"></i>Create Account
+                        </button>
+                        <a asp-controller="Account" asp-action="Login" class="btn btn-outline-secondary">
+                            Already have an account? Login
+                        </a>
+                    </div>
+                    <p class="text-muted small mt-3 mb-0">
+                        <i class="bi bi-envelope me-1"></i>A verification code will be sent to your email after registration. You must verify your email before logging in.
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts { @{ await Html.RenderPartialAsync("_ValidationScriptsPartial"); } }

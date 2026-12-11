@@ -1,0 +1,56 @@
+@model IList<ClinicAppointmentSystem.ViewModels.Appointments.AppointmentListItemViewModel>
+@using ClinicAppointmentSystem.Models
+@{
+    ViewData["Title"] = "My Appointments";
+    var currentFilter = ViewBag.CurrentFilter as string;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+    <h4 class="fw-bold mb-0"><i class="bi bi-calendar3 me-2 text-primary"></i>My Appointments</h4>
+</div>
+
+<!-- Filter pills -->
+<div class="mb-3 d-flex flex-wrap gap-2">
+    <a asp-action="MyAppointments" class="btn btn-sm @(currentFilter == null ? "btn-primary" : "btn-outline-secondary")">All</a>
+    @foreach (var status in new[]{"Pending","Confirmed","CheckedIn","Completed","Cancelled","NoShow"})
+    {
+        <a asp-action="MyAppointments" asp-route-filter="@status"
+           class="btn btn-sm @(currentFilter == status ? "btn-primary" : "btn-outline-secondary")">
+            @status
+        </a>
+    }
+</div>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No appointments found.</div>
+}
+else
+{
+    <div class="card shadow-sm border-0">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr><th>Ref #</th><th>Date</th><th>Time</th><th>Patient</th><th>Service</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var a in Model)
+                    {
+                        <tr>
+                            <td class="font-monospace small">@a.AppointmentNumber</td>
+                            <td>@a.DateFormatted</td>
+                            <td>@a.TimeFormatted</td>
+                            <td>@a.PatientName</td>
+                            <td>@a.ServiceName</td>
+                            <td><span class="badge @a.StatusBadgeClass">@a.Status</span></td>
+                            <td>
+                                <a asp-action="Details" asp-route-id="@a.Id"
+                                   class="btn btn-sm btn-outline-primary">View / Update</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

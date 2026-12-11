@@ -1,0 +1,47 @@
+﻿@{
+    ViewData["Title"] = "Welcome";
+}
+
+<!-- Hero section for unauthenticated visitors -->
+<div class="text-center py-5 mt-3">
+    <i class="bi bi-hospital text-primary" style="font-size: 5rem;"></i>
+    <h1 class="display-5 fw-bold mt-3">FLIY Clinic</h1>
+    <p class="lead text-muted col-md-6 mx-auto">
+        A modern appointment management system for patients, doctors and clinic staff.
+    </p>
+    <div class="d-flex justify-content-center gap-3 mt-4">
+        <a asp-controller="Account" asp-action="Login" class="btn btn-primary btn-lg px-4">
+            <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+        </a>
+        <a asp-controller="Account" asp-action="Register" class="btn btn-outline-primary btn-lg px-4">
+            <i class="bi bi-person-plus me-1"></i>Register as Patient
+        </a>
+    </div>
+</div>
+
+<hr class="my-5" />
+
+<!-- Feature cards -->
+<div class="row g-4 mb-5">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 text-center p-4">
+            <i class="bi bi-calendar-check fs-1 text-primary mb-3"></i>
+            <h5 class="fw-bold">Easy Booking</h5>
+            <p class="text-muted small">Browse doctors by speciality, pick an available slot and confirm your appointment in seconds.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 text-center p-4">
+            <i class="bi bi-exclamation-triangle fs-1 text-danger mb-3"></i>
+            <h5 class="fw-bold">Emergency Triage</h5>
+            <p class="text-muted small">Critical cases jump the queue automatically. Staff are alerted in real time through a live dashboard.</p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm h-100 text-center p-4">
+            <i class="bi bi-bell fs-1 text-warning mb-3"></i>
+            <h5 class="fw-bold">Live Notifications</h5>
+            <p class="text-muted small">Patients receive instant in-app alerts when their appointment is confirmed, changed, or when a reminder is due.</p>
+        </div>
+    </div>
+</div>

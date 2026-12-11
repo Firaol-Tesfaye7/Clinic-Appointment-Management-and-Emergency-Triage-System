@@ -1,0 +1,142 @@
+@model IList<ClinicAppointmentSystem.ViewModels.Triage.TriageQueueItemViewModel>
+@using ClinicAppointmentSystem.Models
+@if (!Model.Any())
+{
+    <div class="alert alert-info mb-0">
+        <i class="bi bi-check-circle me-1"></i>
+        No active triage cases in the queue.
+    </div>
+}
+else
+{
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0" id="queueTable">
+            <thead class="table-light">
+                <tr>
+                    <th style="width:40px">#</th>
+                    <th style="width:90px">Priority</th>
+                    <th>Patient</th>
+                    <th>Chief Complaint</th>
+                    <th style="width:100px">Waiting</th>
+                    <th style="width:110px">Status</th>
+                    <th>Doctor</th>
+                    <th style="width:140px"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    // Option A improvement 6 — richer row styling
+                    // Critical: red row; Urgent: amber; Normal: no colour.
+                    // Long-waiting Urgent/Normal cases get a visual nudge after 30 min.
+                    var waitMins    = (DateTime.UtcNow - item.ArrivedAt).TotalMinutes;
+                    var isCritical  = item.Priority == TriagePriority.Critical;
+                    var isUrgent    = item.Priority == TriagePriority.Urgent;
+                    var isLongWait  = waitMins > 30 && !isCritical;
+
+                    var rowClass = isCritical ? "table-danger fw-semibold" :
+                                  isUrgent   ? "table-warning" :
+                                  isLongWait ? "table-light"   : "";
+
+                    // Waiting-time badge colour: red >60 min, amber >30 min, else muted
+                    var waitBadge = waitMins > 60 ? "bg-danger" :
+                                   waitMins > 30 ? "bg-warning text-dark" : "bg-light text-dark border";
+
+                    <tr class="@rowClass"
+                        data-case-id="@item.Id"
+                        data-is-critical="@(isCritical ? "true" : "false")">
+                        <td class="fw-bold text-center">@item.Rank</td>
+
+                        <td>
+                            @if (isCritical)
+                            {
+                                <span class="badge @item.PriorityBadgeClass fs-6 px-2">
+                                    <i class="bi bi-exclamation-octagon-fill me-1"></i>@item.Priority
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="badge @item.PriorityBadgeClass">@item.Priority</span>
+                            }
+                        </td>
+
+                        <td>
+                            <span class="fw-semibold">@item.PatientName</span>
+                        </td>
+
+                        <td class="small">@item.ChiefComplaint</td>
+
+                        <td>
+                            <span class="badge @waitBadge small">
+                                <i class="bi bi-clock me-1"></i>@item.WaitingTime
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="badge @item.StatusBadgeClass">@item.Status</span>
+                            @if (item.IsEscalated)
+                            {
+                                <div class="small text-danger fw-semibold mt-1" title="Shown to doctors ahead of the normal nurse route">
+                                    <i class="bi bi-exclamation-triangle-fill"></i> Not yet assessed
+                                </div>
+                            }
+                        </td>
+
+                        <td class="small text-muted">@item.AssignedDoctorName</td>
+
+                        <td>
+                            @if (User.IsInRole("Doctor"))
+                            {
+                                <a asp-controller="Triage" asp-action="Details" asp-route-id="@item.Id"
+                                   class="btn btn-sm btn-outline-primary me-1">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                            }
+                            @if (User.IsInRole("Doctor") && item.CanTake)
+                            {
+                                // Option A: larger, more prominent "Take" button for Critical cases
+                                var takeClass = isCritical
+                                    ? "btn btn-sm btn-danger fw-semibold"
+                                    : "btn btn-sm btn-success";
+                                <form asp-controller="Triage" asp-action="TakeCase"
+                                      method="post" class="d-inline">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button class="@takeClass"
+                                            title="@(isCritical ? "URGENT — Take this critical case" : "Take case")">
+                                        @if (isCritical)
+                                        {
+                                            <i class="bi bi-lightning-fill me-1"></i><text>Take!</text>
+                                        }
+                                        else
+                                        {
+                                            <text>Take</text>
+                                        }
+                                    </button>
+                                </form>
+                            }
+                            @if ((User.IsInRole("Receptionist") || User.IsInRole("Doctor"))
+                                 && item.Status != TriageCaseStatus.InTreatment
+                                 && item.Status != TriageCaseStatus.Completed)
+                            {
+                                // Patients walk out at any pre-treatment stage: staff can
+                                // close the case as Left Without Being Seen (server-validated
+                                // and audited in MarkLeftWithoutSeenAsync).
+                                <form asp-controller="Triage" asp-action="MarkLeftWithoutSeen"
+                                      method="post" class="d-inline ms-1">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@item.Id" />
+                                    <button class="btn btn-sm btn-outline-secondary"
+                                            title="Patient left before being seen"
+                                            onclick="return confirm('Mark case @item.CaseNumber as left without being seen? This closes the case and releases any nurse assignment.')">
+                                        <i class="bi bi-box-arrow-right me-1"></i>Left
+                                    </button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
